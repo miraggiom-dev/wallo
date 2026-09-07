@@ -1,0 +1,47 @@
+@import url("https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&family=Inter:wght@400;500;600&display=swap");
+@import "tailwindcss";
+
+html,
+body,
+#root {
+  height: 100%;
+  background-color: #0b0914;
+  color: #f0eaf8;
+  font-family: "Inter", sans-serif;
+  overflow-x: hidden;
+  max-width: 100%;
+}
+
+* {
+  scrollbar-width: none;
+  box-sizing: border-box;
+  min-width: 0;
+}
+*::-webkit-scrollbar {
+  display: none;
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: invert(0.6);
+  cursor: pointer;
+}
+
+select option {
+  background-color: #1e1630;
+  color: #f0eaf8;
+}
+
+body.light-mode,
+body.light-mode #root {
+  background-color: #f4eefa;
+  color: #1c0a32;
+}
+
+body.light-mode select option {
+  background-color: #ede5f5;
+  color: #1c0a32;
+}
+
+body.light-mode input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: invert(0.3);
+}
