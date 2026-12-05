@@ -16,6 +16,10 @@ import type {
 import { store, DEFAULT_RATES, DEFAULT_CATEGORIES } from "./store";
 import { ThemeContext, type Theme } from "./components/UI";
 
+import { supabase } from "./lib/supabase";
+
+supabase;
+
 // ─── Cargar datos demo en la primera ejecución ────────────────────────────────
 function seedDemoData() {
   if (store.getUsers().length > 0) return; // Los datos ya fueron cargados.
