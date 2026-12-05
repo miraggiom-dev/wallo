@@ -1,0 +1,10 @@
+{
+  "name": "wallo-monorepo",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "dev:frontend": "pnpm --dir apps/frontend run dev",
+    "dev:backend": "pnpm --filter backend dev",
+    "build:frontend": "pnpm --dir apps/frontend run build"
+  }
+}
