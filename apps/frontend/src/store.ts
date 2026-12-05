@@ -27,19 +27,20 @@ export const CURRENCIES: readonly {
   { code: "VES", label: "Bolívares", symbol: "Bs." },
   { code: "USD", label: "Dólares", symbol: "$" },
   { code: "EUR", label: "Euros", symbol: "€" },
-  { code: "USDT", label: "USDT", symbol: "₮" },
+  { code: "USDT", label: "USDT", symbol: "$" },
 ] as const;
 
 export const DEFAULT_RATES: ExchangeRates = {
   USD: 794.99,
   EUR: 922.69,
-  USDT: 920.55,
+  USDT: 794.99,
 };
 
 export const DEFAULT_CATEGORIES: readonly Category[] = [
   {
     id: "cat-comida",
     name: "Comida",
+    type: "expense",
     icon: "icon-comida",
     isDefault: true,
     subcategories: ["Restaurante", "Supermercado", "Delivery"],
@@ -47,6 +48,7 @@ export const DEFAULT_CATEGORIES: readonly Category[] = [
   {
     id: "cat-transporte",
     name: "Transporte",
+    type: "expense",
     icon: "icon-transporte",
     isDefault: true,
     subcategories: ["Gasolina", "Taxi/Uber", "Transporte público"],
@@ -54,6 +56,7 @@ export const DEFAULT_CATEGORIES: readonly Category[] = [
   {
     id: "cat-salud",
     name: "Salud",
+    type: "expense",
     icon: "icon-salud",
     isDefault: true,
     subcategories: ["Farmacia", "Médico", "Gimnasio"],
@@ -61,6 +64,7 @@ export const DEFAULT_CATEGORIES: readonly Category[] = [
   {
     id: "cat-entretenimiento",
     name: "Entretenimiento",
+    type: "expense",
     icon: "icon-entretenimiento",
     isDefault: true,
     subcategories: ["Streaming", "Salidas", "Videojuegos"],
@@ -68,6 +72,7 @@ export const DEFAULT_CATEGORIES: readonly Category[] = [
   {
     id: "cat-servicios",
     name: "Servicios",
+    type: "expense",
     icon: "icon-servicios",
     isDefault: true,
     subcategories: ["Internet", "Electricidad", "Agua"],
@@ -75,6 +80,7 @@ export const DEFAULT_CATEGORIES: readonly Category[] = [
   {
     id: "cat-salario",
     name: "Salario",
+    type: "income",
     icon: "icon-salario",
     isDefault: true,
     subcategories: ["Quincenal", "Mensual", "Bono"],
@@ -82,6 +88,7 @@ export const DEFAULT_CATEGORIES: readonly Category[] = [
   {
     id: "cat-freelance",
     name: "Freelance",
+    type: "income",
     icon: "icon-freelance",
     isDefault: true,
     subcategories: ["Diseño", "Desarrollo", "Consultoría"],
@@ -89,6 +96,7 @@ export const DEFAULT_CATEGORIES: readonly Category[] = [
   {
     id: "cat-otros",
     name: "Otros",
+    type: "expense",
     icon: "icon-otros",
     isDefault: true,
     subcategories: [],
@@ -172,7 +180,7 @@ export function toVES(
   rates: ExchangeRates,
 ): number {
   if (currency === "VES") return amount;
-  const rate = rates[currency];
+  const rate = rates[currency === "USDT" ? "USD" : currency];
   return rate > 0 ? amount * rate : 0;
 }
 
@@ -194,7 +202,7 @@ export function convertCurrency(
   if (fromCurrency === toCurrency) return amount;
   const ves = toVES(amount, fromCurrency, rates);
   if (toCurrency === "VES") return ves;
-  const targetRate = rates[toCurrency];
+  const targetRate = rates[toCurrency === "USDT" ? "USD" : toCurrency];
   return targetRate > 0 ? ves / targetRate : 0;
 }
 
@@ -247,7 +255,10 @@ export function fmtCurrency(amount: number, currency: Currency): string {
         currency: "EUR",
       }).format(amount);
     case "USDT":
-      return `${new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(amount)} USDT`;
+      return new Intl.NumberFormat("en-US", {
+        style: "currency",
+        currency: "USD",
+      }).format(amount);
   }
 }
 
@@ -278,7 +289,11 @@ export function uid(): string {
   if (typeof crypto !== "undefined" && crypto.randomUUID) {
     return crypto.randomUUID();
   }
-  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 9)}`;
+  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (char) => {
+    const random = Math.floor(Math.random() * 16);
+    const value = char === "x" ? random : (random & 0x3) | 0x8;
+    return value.toString(16);
+  });
 }
 
 export function today(): string {

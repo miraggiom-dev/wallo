@@ -14,7 +14,8 @@ import {
   toUSD,
   transactionBalanceDelta,
 } from "../store";
-import type { Currency, TxType } from "../types";
+import type { Currency, Transaction } from "../types";
+import { getErrorMessage } from "../lib/errors";
 
 // Tecla del teclado numérico.
 interface NumKeyProps {
@@ -199,7 +200,10 @@ export function TxModal({
     (a) => !a.scope || a.scope === "internacional",
   );
   const acct = userAccounts.find((a) => a.id === accountId);
-  const selectedCat = ctx.categories.find((c) => c.name === category);
+  const availableCategories = ctx.categories.filter(
+    (cat) => !cat.type || cat.type === type,
+  );
+  const selectedCat = availableCategories.find((c) => c.name === category);
   const subcats = selectedCat?.subcategories ?? [];
   const numAmount = parseFloat(rawAmount) || 0;
 
@@ -241,7 +245,7 @@ export function TxModal({
     setError("");
   }
 
-  function handleSave() {
+  async function handleSave() {
     setError("");
     if (numAmount <= 0) {
       setError("El monto debe ser mayor a 0.");
@@ -290,20 +294,16 @@ export function TxModal({
         setError("Saldo insuficiente en la cuenta.");
         return;
       }
-      ctx.updateTransactions(
-        ctx.transactions.map((t) =>
-          t.id === editTxId ? updatedTransaction : t,
-        ),
-      );
-      ctx.updateAccounts(
-        ctx.accounts.map((a) => ({
-          ...a,
-          balance:
-            a.balance +
-            transactionBalanceDelta(updatedTransaction, a.id) -
-            transactionBalanceDelta(existing, a.id),
-        })),
-      );
+      try {
+        await ctx.updateTransactions(
+          ctx.transactions.map((transaction) =>
+            transaction.id === editTxId ? updatedTransaction : transaction,
+          ),
+        );
+      } catch (error) {
+        setError(getErrorMessage(error, "No se pudo guardar el movimiento."));
+        return;
+      }
     } else {
       if (
         type === "expense" &&
@@ -328,19 +328,18 @@ export function TxModal({
         commissionCurrency: commission ? currency : undefined,
         createdAt: new Date().toISOString(),
       };
-      ctx.updateTransactions([newTransaction, ...ctx.transactions]);
-      ctx.updateAccounts(
-        ctx.accounts.map((a) => ({
-          ...a,
-          balance: a.balance + transactionBalanceDelta(newTransaction, a.id),
-        })),
-      );
+      try {
+        await ctx.updateTransactions([newTransaction, ...ctx.transactions]);
+      } catch (error) {
+        setError(getErrorMessage(error, "No se pudo guardar el movimiento."));
+        return;
+      }
     }
     onClose();
     ctx.setView("dashboard");
   }
 
-  function handleAddCategory() {
+  async function handleAddCategory() {
     const name = newCatName.trim();
     if (!name) return;
     if (
@@ -359,11 +358,17 @@ export function TxModal({
     const newCat = {
       id: uid(),
       name,
+      type,
       subcategories: subs,
       isDefault: false,
       icon: "",
     };
-    ctx.updateCategories([...ctx.categories, newCat]);
+    try {
+      await ctx.updateCategories([...ctx.categories, newCat]);
+    } catch (error) {
+      setError(getErrorMessage(error, "No se pudo guardar la categoría."));
+      return;
+    }
     setCategory(name);
     setNewCatName("");
     setNewCatSubs("");
@@ -496,7 +501,7 @@ export function TxModal({
                       gap: 10,
                     }}
                   >
-                    {ctx.categories.map((cat) => {
+                    {availableCategories.map((cat) => {
                       const isSelected = category === cat.name;
                       return (
                         <button
@@ -1318,34 +1323,35 @@ export function TxModal({
             flexShrink: 0,
           }}
         >
-          {CURRENCIES.filter((c) => c.code === "USD" || c.code === "VES").map(
-            (cur) => (
-              <button
-                key={cur.code}
-                type="button"
-                onClick={() => {
-                  setCurrency(cur.code as Currency);
-                  setAccountId("");
-                  setCommissionAmt(null);
-                }}
-                style={{
-                  padding: "6px 22px",
-                  borderRadius: 999,
-                  border: `1px solid ${currency === cur.code ? C.primary : C.border}`,
-                  background:
-                    currency === cur.code ? `${C.primary}20` : "transparent",
-                  color: currency === cur.code ? C.primary : C.muted,
-                  fontSize: 14,
-                  fontWeight: 600,
-                  fontFamily: C.body,
-                  cursor: "pointer",
-                  transition: "all 0.15s",
-                }}
-              >
-                {cur.symbol} {cur.code}
-              </button>
-            ),
-          )}
+          {CURRENCIES.filter(
+            (c) =>
+              c.code === "USD" || c.code === "VES" || c.code === "USDT",
+          ).map((cur) => (
+            <button
+              key={cur.code}
+              type="button"
+              onClick={() => {
+                setCurrency(cur.code as Currency);
+                setAccountId("");
+                setCommissionAmt(null);
+              }}
+              style={{
+                padding: "6px 22px",
+                borderRadius: 999,
+                border: `1px solid ${currency === cur.code ? C.primary : C.border}`,
+                background:
+                  currency === cur.code ? `${C.primary}20` : "transparent",
+                color: currency === cur.code ? C.primary : C.muted,
+                fontSize: 14,
+                fontWeight: 600,
+                fontFamily: C.body,
+                cursor: "pointer",
+                transition: "all 0.15s",
+              }}
+            >
+              {cur.symbol} {cur.code}
+            </button>
+          ))}
         </div>
 
         {/* ── Importe principal ── */}
@@ -2077,7 +2083,7 @@ export function TransferModal({ onClose }: { onClose: () => void }) {
     setError("");
   }
 
-  function handleTransfer() {
+  async function handleTransfer() {
     setError("");
     if (numAmount <= 0) {
       setError("El monto debe ser mayor a 0.");
@@ -2100,34 +2106,32 @@ export function TransferModal({ onClose }: { onClose: () => void }) {
       return;
     }
 
-    ctx.updateTransactions([
-      {
-        id: uid(),
-        userId: ctx.user.id,
-        accountId: fromId,
-        type: "transfer" as TxType,
-        amount: numAmount,
-        currency: fromAcct.currency,
-        category: "Transferencia",
-        subcategory: undefined,
-        description: description || "Transferencia entre cuentas",
-        date,
-        toAccountId: toId,
-        toAmount: convertedAmount,
-        commission: commissionNum || undefined,
-        commissionCurrency: commissionNum ? fromAcct.currency : undefined,
-        createdAt: new Date().toISOString(),
-      },
-      ...ctx.transactions,
-    ]);
-    ctx.updateAccounts(
-      ctx.accounts.map((a) => {
-        if (a.id === fromId) return { ...a, balance: a.balance - numAmount };
-        if (a.id === toId)
-          return { ...a, balance: a.balance + convertedAmount };
-        return a;
-      }),
-    );
+    const newTransaction: Transaction = {
+      id: uid(),
+      userId: ctx.user.id,
+      accountId: fromId,
+      type: "transfer",
+      amount: numAmount,
+      currency: fromAcct.currency,
+      category: "Transferencia",
+      subcategory: undefined,
+      description: description || "Transferencia entre cuentas",
+      date,
+      toAccountId: toId,
+      toAmount: convertedAmount,
+      commission: commissionNum || undefined,
+      commissionCurrency: commissionNum ? fromAcct.currency : undefined,
+      createdAt: new Date().toISOString(),
+    };
+
+    try {
+      await ctx.updateTransactions([newTransaction, ...ctx.transactions]);
+    } catch (error) {
+      setError(
+        getErrorMessage(error, "No se pudo guardar la transferencia."),
+      );
+      return;
+    }
     onClose();
     ctx.setView("dashboard");
   }

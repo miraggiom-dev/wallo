@@ -154,11 +154,11 @@ export function CurrencyIcon({
         <span
           style={{
             ...base,
-            background: "#0891b222",
-            color: isDark ? "#22d3ee" : "#0e7490",
+            background: "#16a34a22",
+            color: isDark ? "#4ade80" : "#15803d",
           }}
         >
-          ₮
+          $
         </span>
       );
     default:

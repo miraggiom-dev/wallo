@@ -35,7 +35,7 @@ export function AccountsView() {
 
   const userAccounts = ctx.accounts.filter((a) => a.userId === ctx.user.id);
 
-  function handleDelete(acct: Account) {
+  async function handleDelete(acct: Account) {
     const hasTxs = ctx.transactions.some(
       (t) => t.accountId === acct.id || t.toAccountId === acct.id,
     );
@@ -45,9 +45,15 @@ export function AccountsView() {
       );
       return;
     }
-    ctx.updateAccounts(ctx.accounts.filter((a) => a.id !== acct.id));
-    setDeleteAcct(null);
-    setDeleteError("");
+    try {
+      await ctx.updateAccounts(ctx.accounts.filter((a) => a.id !== acct.id));
+      setDeleteAcct(null);
+      setDeleteError("");
+    } catch (error) {
+      setDeleteError(
+        error instanceof Error ? error.message : "No se pudo eliminar la cuenta.",
+      );
+    }
   }
 
   return (
@@ -640,7 +646,7 @@ function CreateAccountModal({ onClose }: { onClose: () => void }) {
   const [color, setColor] = useState(ACCOUNT_COLORS[0]);
   const [error, setError] = useState("");
 
-  function handleCreate(e: FormEvent) {
+  async function handleCreate(e: FormEvent) {
     e.preventDefault();
     if (!name.trim()) {
       setError("El nombre es requerido.");
@@ -656,8 +662,14 @@ function CreateAccountModal({ onClose }: { onClose: () => void }) {
       color,
       ...(currency === "USD" ? { scope } : {}),
     };
-    ctx.updateAccounts([...ctx.accounts, newAcct]);
-    onClose();
+    try {
+      await ctx.updateAccounts([...ctx.accounts, newAcct]);
+      onClose();
+    } catch (error) {
+      setError(
+        error instanceof Error ? error.message : "No se pudo crear la cuenta.",
+      );
+    }
   }
 
   return (
@@ -866,18 +878,24 @@ function EditAccountModal({
   const [name, setName] = useState(account.name);
   const [error, setError] = useState("");
 
-  function handleSave(e: FormEvent) {
+  async function handleSave(e: FormEvent) {
     e.preventDefault();
     if (!name.trim()) {
       setError("El nombre es requerido.");
       return;
     }
-    ctx.updateAccounts(
-      ctx.accounts.map((a) =>
-        a.id === account.id ? { ...a, name: name.trim() } : a,
-      ),
-    );
-    onClose();
+    try {
+      await ctx.updateAccounts(
+        ctx.accounts.map((a) =>
+          a.id === account.id ? { ...a, name: name.trim() } : a,
+        ),
+      );
+      onClose();
+    } catch (error) {
+      setError(
+        error instanceof Error ? error.message : "No se pudo guardar la cuenta.",
+      );
+    }
   }
 
   return (

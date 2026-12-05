@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   convertCurrency,
+  fmtCurrency,
   toUSD,
   toVES,
   transactionBalanceDelta,
@@ -39,6 +40,13 @@ describe("conversiones de moneda", () => {
 
   it("convierte USD a EUR", () => {
     expect(convertCurrency(10, "USD", "EUR", rates)).toBeCloseTo(8.8889);
+  });
+
+  it("trata USDT a la par con USD en conversiones y formato", () => {
+    expect(toVES(10, "USDT", rates)).toBe(8000);
+    expect(convertCurrency(10, "USDT", "USD", rates)).toBe(10);
+    expect(convertCurrency(10, "USD", "USDT", rates)).toBe(10);
+    expect(fmtCurrency(10, "USDT")).toBe(fmtCurrency(10, "USD"));
   });
 
   it("mantiene el importe cuando las monedas coinciden", () => {

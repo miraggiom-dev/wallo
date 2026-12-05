@@ -7,6 +7,7 @@ export type AccountScope = "nacional" | "internacional";
 export type AppView =
   | "login"
   | "register"
+  | "reset-password"
   | "onboarding"
   | "dashboard"
   | "transactions"
@@ -18,6 +19,13 @@ export interface User {
   id: string;
   email: string;
   password: string;
+  name: string;
+  createdAt: string;
+}
+
+export interface AppUser {
+  id: string;
+  email: string;
   name: string;
   createdAt: string;
 }
@@ -54,6 +62,7 @@ export interface Transaction {
 export interface Category {
   id: string;
   name: string;
+  type?: "income" | "expense";
   subcategories: string[];
   isDefault: boolean;
   icon: string;
@@ -62,5 +71,5 @@ export interface Category {
 export interface ExchangeRates {
   USD: number; // VES por cada USD (BCV).
   EUR: number; // VES por cada EUR (BCV).
-  USDT: number; // VES por cada USDT (mercado paralelo / P2P).
+  USDT: number; // VES por USDT, tratado a la par con USD.
 }

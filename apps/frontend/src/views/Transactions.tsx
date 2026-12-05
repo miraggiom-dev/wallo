@@ -10,8 +10,9 @@ import {
   TxDirIcon,
 } from "../components/UI";
 import { TxModal, TransferModal, FAB } from "../components/TxModal";
-import { fmtCurrency, fmtDate, transactionBalanceDelta } from "../store";
+import { fmtCurrency, fmtDate } from "../store";
 import type { Transaction } from "../types";
+import { getErrorMessage } from "../lib/errors";
 
 export function TransactionsView() {
   const C = useC();
@@ -81,18 +82,18 @@ export function TransactionsView() {
     setFilterTo("");
   }
 
-  function confirmDelete() {
+  async function confirmDelete() {
     if (!deleteId) return;
-    const tx = ctx.transactions.find((t) => t.id === deleteId);
-    if (!tx) return;
+    setDeleteError("");
+    try {
+      await ctx.updateTransactions(
+        ctx.transactions.filter((transaction) => transaction.id !== deleteId),
+      );
+    } catch (error) {
+      setDeleteError(getErrorMessage(error, "No se pudo eliminar el movimiento."));
+      return;
+    }
 
-    ctx.updateAccounts(
-      ctx.accounts.map((a) => ({
-        ...a,
-        balance: a.balance - transactionBalanceDelta(tx, a.id),
-      })),
-    );
-    ctx.updateTransactions(ctx.transactions.filter((t) => t.id !== deleteId));
     setDeleteId(null);
   }
 
@@ -194,7 +195,7 @@ export function TransactionsView() {
               <option value="VES">VES</option>
               <option value="USD">USD</option>
               <option value="EUR">EUR</option>
-              <option value="USDT">USDT</option>
+              <option value="USDT">USDT ($)</option>
             </Select>
           </div>
           <div

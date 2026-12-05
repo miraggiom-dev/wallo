@@ -26,7 +26,7 @@ export function SettingsView() {
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteError, setDeleteError] = useState("");
 
-  function handleSaveProfile(e: React.FormEvent) {
+  async function handleSaveProfile(e: React.FormEvent) {
     e.preventDefault();
     setProfileMsg("");
     setProfileError("");
@@ -39,34 +39,29 @@ export function SettingsView() {
       return;
     }
 
-    // Comprobar que el correo sea único, excluyendo al usuario actual.
-    const taken = ctx.allUsers.some(
-      (u) =>
-        u.id !== ctx.user.id &&
-        u.email.toLowerCase() === email.toLowerCase().trim(),
-    );
-    if (taken) {
-      setProfileError("Este correo ya está en uso por otra cuenta.");
-      return;
-    }
-
     const updated = {
       ...ctx.user,
       name: name.trim(),
       email: email.toLowerCase().trim(),
     };
-    ctx.updateUser(updated);
-    setProfileMsg("Perfil actualizado correctamente.");
+    try {
+      await ctx.updateUser(updated);
+      setProfileMsg(
+        "Perfil actualizado. Si cambiaste el correo, confirma el enlace que te enviamos.",
+      );
+    } catch (error) {
+      setProfileError(
+        error instanceof Error
+          ? error.message
+          : "No se pudo actualizar el perfil.",
+      );
+    }
   }
 
-  function handleChangePassword(e: React.FormEvent) {
+  async function handleChangePassword(e: React.FormEvent) {
     e.preventDefault();
     setPwMsg("");
     setPwError("");
-    if (currentPw !== ctx.user.password) {
-      setPwError("La contraseña actual es incorrecta.");
-      return;
-    }
     if (newPw.length < 8) {
       setPwError("La nueva contraseña debe tener mínimo 8 caracteres.");
       return;
@@ -76,12 +71,19 @@ export function SettingsView() {
       return;
     }
 
-    const updated = { ...ctx.user, password: newPw };
-    ctx.updateUser(updated);
-    setCurrentPw("");
-    setNewPw("");
-    setConfirmPw("");
-    setPwMsg("Contraseña actualizada correctamente.");
+    try {
+      await ctx.changePassword(currentPw, newPw);
+      setCurrentPw("");
+      setNewPw("");
+      setConfirmPw("");
+      setPwMsg("Contraseña actualizada correctamente.");
+    } catch (error) {
+      setPwError(
+        error instanceof Error
+          ? error.message
+          : "No se pudo cambiar la contraseña.",
+      );
+    }
   }
 
   function handleDeleteAccount() {
@@ -89,13 +91,20 @@ export function SettingsView() {
       setDeleteError("El correo ingresado no coincide con tu cuenta.");
       return;
     }
-    // Eliminar todos los datos del usuario.
-    ctx.updateAccounts(ctx.accounts.filter((a) => a.userId !== ctx.user.id));
-    ctx.updateTransactions(
-      ctx.transactions.filter((t) => t.userId !== ctx.user.id),
+    setDeleteError(
+      "La eliminación permanente requiere una función segura del servidor y todavía no está habilitada.",
     );
-    ctx.deleteUser(ctx.user.id);
-    ctx.logout();
+  }
+
+  async function handleLogout() {
+    setProfileError("");
+    try {
+      await ctx.logout();
+    } catch (error) {
+      setProfileError(
+        error instanceof Error ? error.message : "No se pudo cerrar sesión.",
+      );
+    }
   }
 
   const TABS = [
@@ -211,7 +220,7 @@ export function SettingsView() {
 
           <div style={{ height: 1, background: C.border, margin: "8px 0" }} />
 
-          <Btn variant="danger" fullWidth onClick={ctx.logout}>
+          <Btn variant="danger" fullWidth onClick={handleLogout}>
             Cerrar sesión
           </Btn>
         </form>
@@ -304,10 +313,9 @@ export function SettingsView() {
                 lineHeight: 1.5,
               }}
             >
-              Esta acción es{" "}
-              <strong style={{ color: C.text }}>irreversible</strong>. Se
-              eliminarán permanentemente tu perfil, todas tus cuentas y todos
-              tus movimientos.
+              La eliminación permanente de una cuenta autenticada debe
+              ejecutarse desde una función segura del servidor. Esa función
+              todavía no está configurada.
             </p>
             <Btn variant="danger" onClick={() => setShowDeleteModal(true)}>
               Eliminar mi cuenta

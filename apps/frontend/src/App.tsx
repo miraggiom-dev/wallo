@@ -6,6 +6,7 @@ import {
   useCallback,
 } from "react";
 import type {
+  AppUser,
   User,
   Account,
   Transaction,
@@ -15,10 +16,39 @@ import type {
 } from "./types";
 import { store, DEFAULT_RATES, DEFAULT_CATEGORIES } from "./store";
 import { ThemeContext, type Theme } from "./components/UI";
-
 import { supabase } from "./lib/supabase";
+import {
+  changePassword as changePasswordWithSupabase,
+  requestPasswordReset as requestPasswordResetWithSupabase,
+  signIn,
+  signOut,
+  signUp,
+  updatePassword as updatePasswordWithSupabase,
+  updateProfile,
+} from "./lib/auth";
+import { getAccounts, saveAccountChanges } from "./lib/accounts";
+import {
+  remapLegacyAccountIds,
+  remapLegacyTransactionIds,
+} from "./lib/legacyAccountMigration";
+import { getCategories, saveCustomCategories } from "./lib/categories";
+import {
+  getTransactions,
+  mergeCategories,
+  saveTransactionChanges,
+} from "./lib/transactions";
+import { getErrorMessage } from "./lib/errors";
+import type { User as SupabaseUser } from "@supabase/supabase-js";
 
-supabase;
+function toAppUser(user: SupabaseUser): AppUser {
+  const name = user.user_metadata.name;
+  return {
+    id: user.id,
+    email: user.email ?? "",
+    name: typeof name === "string" ? name : "",
+    createdAt: user.created_at,
+  };
+}
 
 // ─── Cargar datos demo en la primera ejecución ────────────────────────────────
 function seedDemoData() {
@@ -210,9 +240,13 @@ function seedDemoData() {
   store.saveTransactions(transactions);
 }
 
-seedDemoData();
 import { Layout } from "./components/Layout";
-import { LoginView, RegisterView, OnboardingView } from "./views/AuthLogin";
+import {
+  LoginView,
+  RegisterView,
+  OnboardingView,
+  ResetPasswordView,
+} from "./views/AuthLogin";
 import { DashboardView } from "./views/Dashboard";
 import { TransactionsView } from "./views/Transactions";
 import { AccountsView, AccountDetailView } from "./views/Accounts";
@@ -220,8 +254,7 @@ import { SettingsView } from "./views/Settings";
 
 // ─── Contexto global de la aplicación ─────────────────────────────────────────
 export interface AppContextType {
-  user: User;
-  allUsers: User[];
+  user: AppUser;
   accounts: Account[];
   transactions: Transaction[];
   categories: Category[];
@@ -230,14 +263,23 @@ export interface AppContextType {
   setView: (v: AppView) => void;
   selectedAccountId: string | null;
   setSelectedAccountId: (id: string | null) => void;
-  login: (user: User) => void;
-  logout: () => void;
-  registerUser: (user: User) => void;
-  deleteUser: (id: string) => void;
-  updateUser: (user: User) => void;
-  updateAccounts: (accounts: Account[]) => void;
-  updateTransactions: (txs: Transaction[]) => void;
-  updateCategories: (cats: Category[]) => void;
+  login: (email: string, password: string) => Promise<void>;
+  logout: () => Promise<void>;
+  register: (
+    name: string,
+    email: string,
+    password: string,
+  ) => Promise<boolean>;
+  requestPasswordReset: (email: string) => Promise<void>;
+  updatePassword: (password: string) => Promise<void>;
+  changePassword: (
+    currentPassword: string,
+    newPassword: string,
+  ) => Promise<void>;
+  updateUser: (user: AppUser) => Promise<void>;
+  updateAccounts: (accounts: Account[]) => Promise<void>;
+  updateTransactions: (txs: Transaction[]) => Promise<void>;
+  updateCategories: (cats: Category[]) => Promise<void>;
 }
 
 export const AppContext = createContext<AppContextType | null>(null);
@@ -257,42 +299,260 @@ export default function App() {
     localStorage.setItem("wallo-theme", theme);
   }, [theme]);
 
-  const [users, setUsers] = useState<User[]>(() => store.getUsers());
-  const [currentUser, setCurrentUser] = useState<User | null>(() =>
-    store.getSession(),
-  );
-  const [accounts, setAccounts] = useState<Account[]>(() =>
-    store.getAccounts(),
+  const [currentUser, setCurrentUser] = useState<AppUser | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [authLoadError, setAuthLoadError] = useState<string | null>(null);
+  const [accounts, setAccounts] = useState<Account[]>([]);
+  const [accountsReady, setAccountsReady] = useState(false);
+  const [accountsLoadError, setAccountsLoadError] = useState<string | null>(
+    null,
   );
   const [transactions, setTransactions] = useState<Transaction[]>(() =>
     store.getTransactions(),
   );
-  const [view, setViewState] = useState<AppView>(() => {
-    const session = store.getSession();
-    return session ? "dashboard" : "login";
-  });
+  const [view, setViewState] = useState<AppView>("login");
   const [selectedAccountId, setSelectedAccountId] = useState<string | null>(
     null,
   );
-  const [categories, setCategories] = useState<Category[]>(() =>
-    store.getSession()
-      ? store.getCategories(store.getSession()!.id)
-      : [...DEFAULT_CATEGORIES],
-  );
+  const [categories, setCategories] = useState<Category[]>([
+    ...DEFAULT_CATEGORIES,
+  ]);
 
   // Tasas BCV: están fijas durante la prueba y luego vendrán de una API.
   const rates: ExchangeRates = DEFAULT_RATES;
 
-  // Sincronizar el estado con localStorage.
   useEffect(() => {
-    store.saveUsers(users);
-  }, [users]);
+    let active = true;
+    let authEventReceived = false;
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!active) return;
+      authEventReceived = true;
+
+      const user = session?.user ? toAppUser(session.user) : null;
+      setCurrentUser(user);
+      setAccountsReady(!user);
+      setCategories(
+        user ? store.getCategories(user.id) : [...DEFAULT_CATEGORIES],
+      );
+      setAuthReady(true);
+      setAuthLoadError(null);
+
+      if (event === "PASSWORD_RECOVERY") {
+        setViewState("reset-password");
+      } else if (event === "SIGNED_OUT") {
+        setViewState("login");
+        setSelectedAccountId(null);
+      } else if (event === "INITIAL_SESSION" && user) {
+        setViewState("dashboard");
+      }
+    });
+
+    supabase.auth
+      .getSession()
+      .then(({ data, error }) => {
+        if (!active || authEventReceived) return;
+        if (error) throw error;
+
+        const user = data.session?.user
+          ? toAppUser(data.session.user)
+          : null;
+        setCurrentUser(user);
+        setAccountsReady(!user);
+        setCategories(
+          user ? store.getCategories(user.id) : [...DEFAULT_CATEGORIES],
+        );
+        if (user) setViewState("dashboard");
+        setAuthReady(true);
+        setAuthLoadError(null);
+      })
+      .catch((error: unknown) => {
+        if (!active || authEventReceived) return;
+        setAuthLoadError(
+          error instanceof Error
+            ? error.message
+            : "No se pudo restaurar la sesión.",
+        );
+        setAuthReady(true);
+      });
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, []);
+
   useEffect(() => {
-    store.saveSession(currentUser);
+    let active = true;
+
+    if (!currentUser) {
+      setAccounts([]);
+      setAccountsReady(true);
+      setAccountsLoadError(null);
+      return () => {
+        active = false;
+      };
+    }
+
+    const user = currentUser;
+    setAccountsReady(false);
+    setAccountsLoadError(null);
+
+    async function loadUserAccounts() {
+      try {
+        let loadedAccounts = await getAccounts(user.id);
+        const storedTransactions = store.getTransactions();
+        let localTransactions = storedTransactions;
+        const legacyAccounts = store
+          .getAccounts()
+          .filter((account) => account.userId === user.id);
+
+        if (loadedAccounts.length === 0 && legacyAccounts.length > 0) {
+          const migration = remapLegacyAccountIds(
+            user.id,
+            legacyAccounts,
+            localTransactions,
+          );
+          localTransactions = migration.transactions;
+
+          loadedAccounts = await saveAccountChanges(
+            user.id,
+            [],
+            migration.accounts,
+          );
+        }
+
+        if (localTransactions !== storedTransactions) {
+          store.saveTransactions(localTransactions);
+        }
+
+        const categoriesFromSupabase = await getCategories(user.id);
+        const localCategories = store.getCategories(user.id);
+        const localCustomCategories: Category[] = store
+          .getCustomCategories(user.id)
+          .map((category): Category => {
+            if (category.type) return category;
+            const matchingTransaction = localTransactions.find(
+              (transaction) =>
+                transaction.userId === user.id &&
+                transaction.category === category.name &&
+                transaction.type !== "transfer",
+            );
+            return {
+              ...category,
+              type:
+                matchingTransaction?.type === "income"
+                  ? "income"
+                  : "expense",
+            };
+          });
+        const remoteCustomCategories = categoriesFromSupabase.filter(
+          (category) => !category.isDefault,
+        );
+        const localCustomByName = new Map(
+          localCustomCategories.map((category) => [category.name, category]),
+        );
+        const remoteCustomNames = new Set(
+          remoteCustomCategories.map((category) => category.name),
+        );
+        const desiredCustomCategories = [
+          ...remoteCustomCategories.map((category) => {
+            const localCategory = localCustomByName.get(category.name);
+            return localCategory
+              ? {
+                  ...category,
+                  subcategories: Array.from(
+                    new Set([
+                      ...category.subcategories,
+                      ...localCategory.subcategories,
+                    ]),
+                  ),
+                }
+              : category;
+          }),
+          ...localCustomCategories.filter(
+            (category) => !remoteCustomNames.has(category.name),
+          ),
+        ];
+        const customCategoriesChanged =
+          desiredCustomCategories.length !== remoteCustomCategories.length ||
+          desiredCustomCategories.some((category, index) => {
+            const remoteCategory = remoteCustomCategories[index];
+            return (
+              !remoteCategory ||
+              category.name !== remoteCategory.name ||
+              category.type !== remoteCategory.type ||
+              category.icon !== remoteCategory.icon ||
+              JSON.stringify(category.subcategories) !==
+                JSON.stringify(remoteCategory.subcategories)
+            );
+          });
+        const savedCategories = customCategoriesChanged
+          ? await saveCustomCategories(user.id, desiredCustomCategories)
+          : categoriesFromSupabase;
+        const mergedCategories = mergeCategories(
+          savedCategories,
+          localCategories,
+        );
+
+        const normalizedTransactions = remapLegacyTransactionIds(
+          user.id,
+          localTransactions,
+        );
+        if (normalizedTransactions !== localTransactions) {
+          localTransactions = normalizedTransactions;
+          store.saveTransactions(localTransactions);
+        }
+
+        const remoteTransactions = await getTransactions(user.id);
+        const remoteTransactionIds = new Set(
+          remoteTransactions.map((transaction) => transaction.id),
+        );
+        const missingTransactions = localTransactions.filter(
+          (transaction) =>
+            transaction.userId === user.id &&
+            !remoteTransactionIds.has(transaction.id),
+        );
+        if (missingTransactions.length > 0) {
+          await saveTransactionChanges(
+            user.id,
+            remoteTransactions,
+            [...remoteTransactions, ...missingTransactions],
+            loadedAccounts,
+            true,
+          );
+        }
+
+        const allTransactions = [
+          ...transactions.filter((transaction) => transaction.userId !== user.id),
+          ...remoteTransactions,
+          ...missingTransactions,
+        ];
+        if (active) {
+          setAccounts(loadedAccounts);
+          setCategories(mergedCategories);
+          setTransactions(allTransactions);
+        }
+      } catch (error) {
+        if (active) {
+          setAccountsLoadError(
+            getErrorMessage(error, "No se pudieron cargar tus datos."),
+          );
+        }
+      } finally {
+        if (active) setAccountsReady(true);
+      }
+    }
+
+    void loadUserAccounts();
+
+    return () => {
+      active = false;
+    };
   }, [currentUser]);
-  useEffect(() => {
-    store.saveAccounts(accounts);
-  }, [accounts]);
+
+  // Sincronizar los datos locales de la aplicación.
   useEffect(() => {
     store.saveTransactions(transactions);
   }, [transactions]);
@@ -305,55 +565,125 @@ export default function App() {
 
   // Ir al onboarding si el usuario no tiene cuentas después de iniciar sesión.
   useEffect(() => {
-    if (currentUser && view === "dashboard") {
+    if (currentUser && accountsReady && view === "dashboard") {
       const userAccounts = accounts.filter((a) => a.userId === currentUser.id);
       if (userAccounts.length === 0) {
         setViewState("onboarding");
       }
     }
-  }, [currentUser, view]);
+  }, [accounts, accountsReady, currentUser, view]);
 
   const setView = useCallback((v: AppView) => {
     setViewState(v);
     if (v !== "account-detail") setSelectedAccountId(null);
   }, []);
 
-  function login(user: User) {
+  async function login(email: string, password: string) {
+    const authUser = await signIn(email, password);
+    const user = toAppUser(authUser);
+    setAccountsReady(false);
     setCurrentUser(user);
     setCategories(store.getCategories(user.id));
-    const userAccounts = accounts.filter((a) => a.userId === user.id);
-    setViewState(userAccounts.length === 0 ? "onboarding" : "dashboard");
+    setViewState("dashboard");
   }
 
-  function logout() {
+  async function logout() {
+    await signOut();
     setCurrentUser(null);
     setViewState("login");
     setSelectedAccountId(null);
   }
 
-  function registerUser(user: User) {
-    const updated = [...users, user];
-    setUsers(updated);
-    store.saveUsers(updated);
+  async function register(name: string, email: string, password: string) {
+    const { user, session } = await signUp(name, email, password);
+    if (session && !user) {
+      throw new Error("Supabase creó la sesión sin devolver un usuario.");
+    }
+    if (session && user) {
+      const appUser = toAppUser(user);
+      setAccountsReady(false);
+      setCurrentUser(appUser);
+      setCategories(store.getCategories(appUser.id));
+      setViewState("dashboard");
+    }
+    return !session;
   }
 
-  function deleteUser(id: string) {
-    setUsers((prev) => prev.filter((u) => u.id !== id));
+  async function requestPasswordReset(email: string) {
+    await requestPasswordResetWithSupabase(email);
   }
 
-  function updateUser(user: User) {
-    setCurrentUser(user);
-    setUsers((prev) => prev.map((u) => (u.id === user.id ? user : u)));
+  async function updatePassword(password: string) {
+    const authUser = await updatePasswordWithSupabase(password);
+    setCurrentUser(toAppUser(authUser));
   }
 
-  function updateAccounts(a: Account[]) {
-    setAccounts(a);
+  async function changePassword(
+    currentPassword: string,
+    newPassword: string,
+  ) {
+    if (!currentUser) {
+      throw new Error("Debes iniciar sesión para cambiar la contraseña.");
+    }
+    const authUser = await changePasswordWithSupabase(
+      currentUser.email,
+      currentPassword,
+      newPassword,
+    );
+    setCurrentUser(toAppUser(authUser));
   }
-  function updateTransactions(t: Transaction[]) {
-    setTransactions(t);
+
+  async function updateUser(user: AppUser) {
+    const authUser = await updateProfile(user.name, user.email);
+    setCurrentUser(toAppUser(authUser));
   }
-  function updateCategories(c: Category[]) {
-    setCategories(c);
+
+  async function updateAccounts(nextAccounts: Account[]) {
+    if (!currentUser) {
+      throw new Error("Debes iniciar sesión para modificar cuentas.");
+    }
+    const savedAccounts = await saveAccountChanges(
+      currentUser.id,
+      accounts,
+      nextAccounts,
+    );
+    setAccounts(savedAccounts);
+  }
+  async function updateTransactions(nextTransactions: Transaction[]) {
+    if (!currentUser) {
+      throw new Error("Debes iniciar sesión para modificar movimientos.");
+    }
+    const previousUserTransactions = transactions.filter(
+      (transaction) => transaction.userId === currentUser.id,
+    );
+    const nextUserTransactions = nextTransactions.filter(
+      (transaction) => transaction.userId === currentUser.id,
+    );
+    await saveTransactionChanges(
+      currentUser.id,
+      previousUserTransactions,
+      nextUserTransactions,
+      accounts,
+    );
+    setTransactions(nextTransactions);
+    try {
+      const updatedAccounts = await getAccounts(currentUser.id);
+      setAccounts(updatedAccounts);
+    } catch (error) {
+      setAccountsLoadError(
+        getErrorMessage(error, "No se pudieron actualizar los saldos."),
+      );
+    }
+  }
+  async function updateCategories(nextCategories: Category[]) {
+    if (!currentUser) {
+      throw new Error("Debes iniciar sesión para modificar categorías.");
+    }
+    const savedCategories = await saveCustomCategories(
+      currentUser.id,
+      nextCategories,
+    );
+    setCategories(mergeCategories(savedCategories, DEFAULT_CATEGORIES));
   }
 
   // Ir al detalle de cuenta cuando se selecciona una cuenta.
@@ -363,14 +693,39 @@ export default function App() {
 
   const themeCtx = { theme, toggleTheme };
 
+  if (!authReady) {
+    return <div role="status">Cargando sesión...</div>;
+  }
+
+  if (authLoadError) {
+    return (
+      <div role="alert">
+        No se pudo validar la sesión: {authLoadError}
+        <button onClick={() => window.location.reload()}>Reintentar</button>
+      </div>
+    );
+  }
+
+  if (currentUser && !accountsReady) {
+    return <div role="status">Cargando tus datos...</div>;
+  }
+
+  if (accountsLoadError) {
+    return (
+      <div role="alert">
+        No se pudieron cargar tus datos: {accountsLoadError}
+        <button onClick={() => window.location.reload()}>Reintentar</button>
+      </div>
+    );
+  }
+
   // ── Pantallas de autenticación (sin diseño principal) ──
-  if (!currentUser || view === "login") {
+  if (view === "reset-password" && currentUser) {
     return (
       <ThemeContext.Provider value={themeCtx}>
         <AppContext.Provider
           value={{
-            user: currentUser!,
-            allUsers: users,
+            user: currentUser,
             accounts,
             transactions,
             categories,
@@ -381,8 +736,42 @@ export default function App() {
             setSelectedAccountId,
             login,
             logout,
-            registerUser,
-            deleteUser,
+            register,
+            requestPasswordReset,
+            updatePassword,
+            changePassword,
+            updateUser,
+            updateAccounts,
+            updateTransactions,
+            updateCategories,
+          }}
+        >
+          <ResetPasswordView />
+        </AppContext.Provider>
+      </ThemeContext.Provider>
+    );
+  }
+
+  if (!currentUser || view === "login") {
+    return (
+      <ThemeContext.Provider value={themeCtx}>
+        <AppContext.Provider
+          value={{
+            user: currentUser!,
+            accounts,
+            transactions,
+            categories,
+            rates,
+            view,
+            setView,
+            selectedAccountId,
+            setSelectedAccountId,
+            login,
+            logout,
+            register,
+            requestPasswordReset,
+            updatePassword,
+            changePassword,
             updateUser,
             updateAccounts,
             updateTransactions,
@@ -401,7 +790,6 @@ export default function App() {
         <AppContext.Provider
           value={{
             user: currentUser,
-            allUsers: users,
             accounts,
             transactions,
             categories,
@@ -412,8 +800,10 @@ export default function App() {
             setSelectedAccountId,
             login,
             logout,
-            registerUser,
-            deleteUser,
+            register,
+            requestPasswordReset,
+            updatePassword,
+            changePassword,
             updateUser,
             updateAccounts,
             updateTransactions,
@@ -432,7 +822,6 @@ export default function App() {
         <AppContext.Provider
           value={{
             user: currentUser,
-            allUsers: users,
             accounts,
             transactions,
             categories,
@@ -443,8 +832,10 @@ export default function App() {
             setSelectedAccountId,
             login,
             logout,
-            registerUser,
-            deleteUser,
+            register,
+            requestPasswordReset,
+            updatePassword,
+            changePassword,
             updateUser,
             updateAccounts,
             updateTransactions,
@@ -460,7 +851,6 @@ export default function App() {
   // ── Aplicación principal con diseño ──
   const ctxValue: AppContextType = {
     user: currentUser,
-    allUsers: users,
     accounts,
     transactions,
     categories,
@@ -471,8 +861,10 @@ export default function App() {
     setSelectedAccountId,
     login,
     logout,
-    registerUser,
-    deleteUser,
+    register,
+    requestPasswordReset,
+    updatePassword,
+    changePassword,
     updateUser,
     updateAccounts,
     updateTransactions,
