@@ -876,6 +876,8 @@ function EditAccountModal({
   const C = useC();
   const ctx = useContext(AppContext)!;
   const [name, setName] = useState(account.name);
+  const [balance, setBalance] = useState(String(account.balance));
+  const [color, setColor] = useState(account.color);
   const [error, setError] = useState("");
 
   async function handleSave(e: FormEvent) {
@@ -884,10 +886,22 @@ function EditAccountModal({
       setError("El nombre es requerido.");
       return;
     }
+    const updatedBalance = Number(balance);
+    if (!Number.isFinite(updatedBalance) || updatedBalance < 0) {
+      setError("El saldo debe ser un número igual o mayor que 0.");
+      return;
+    }
     try {
       await ctx.updateAccounts(
         ctx.accounts.map((a) =>
-          a.id === account.id ? { ...a, name: name.trim() } : a,
+          a.id === account.id
+            ? {
+                ...a,
+                name: name.trim(),
+                balance: updatedBalance,
+                color,
+              }
+            : a,
         ),
       );
       onClose();
@@ -947,6 +961,36 @@ function EditAccountModal({
             onChange={(e) => setName(e.target.value)}
             required
           />
+          <Input
+            label="Saldo actual"
+            type="number"
+            step="0.01"
+            min="0"
+            value={balance}
+            onChange={(e) => setBalance(e.target.value)}
+            required
+          />
+          <p style={{ margin: "-8px 0 0", fontSize: 12, color: C.muted }}>
+            Cambiar el saldo no modifica el historial de movimientos.
+          </p>
+          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+            <label
+              style={{
+                fontSize: 11,
+                fontWeight: 500,
+                textTransform: "uppercase",
+                letterSpacing: "0.08em",
+                color: C.muted,
+              }}
+            >
+              Color
+            </label>
+            <ColorPicker
+              colors={[...ACCOUNT_COLORS]}
+              value={color}
+              onChange={setColor}
+            />
+          </div>
           {error && <Alert msg={error} />}
           <div style={{ display: "flex", gap: 10 }}>
             <Btn type="submit" style={{ flex: 1 }}>

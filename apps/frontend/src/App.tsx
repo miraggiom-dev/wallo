@@ -4,7 +4,9 @@ import {
   useState,
   useEffect,
   useCallback,
+  useRef,
 } from "react";
+import { LoaderCircle } from "lucide-react";
 import type {
   AppUser,
   User,
@@ -284,6 +286,14 @@ export interface AppContextType {
 
 export const AppContext = createContext<AppContextType | null>(null);
 
+function LoadingIndicator({ label }: { label: string }) {
+  return (
+    <div className="loading-screen" role="status" aria-label={label}>
+      <LoaderCircle className="loading-spinner" size={40} aria-hidden="true" />
+    </div>
+  );
+}
+
 // ─── Componente raíz ───────────────────────────────────────────────────────────
 export default function App() {
   const [theme, setTheme] = useState<Theme>(
@@ -300,6 +310,7 @@ export default function App() {
   }, [theme]);
 
   const [currentUser, setCurrentUser] = useState<AppUser | null>(null);
+  const authUserId = useRef<string | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [authLoadError, setAuthLoadError] = useState<string | null>(null);
   const [accounts, setAccounts] = useState<Account[]>([]);
@@ -331,8 +342,12 @@ export default function App() {
       authEventReceived = true;
 
       const user = session?.user ? toAppUser(session.user) : null;
+      const nextUserId = user?.id ?? null;
+      if (authUserId.current !== nextUserId) {
+        authUserId.current = nextUserId;
+        setAccountsReady(!user);
+      }
       setCurrentUser(user);
-      setAccountsReady(!user);
       setCategories(
         user ? store.getCategories(user.id) : [...DEFAULT_CATEGORIES],
       );
@@ -358,8 +373,12 @@ export default function App() {
         const user = data.session?.user
           ? toAppUser(data.session.user)
           : null;
+        const nextUserId = user?.id ?? null;
+        if (authUserId.current !== nextUserId) {
+          authUserId.current = nextUserId;
+          setAccountsReady(!user);
+        }
         setCurrentUser(user);
-        setAccountsReady(!user);
         setCategories(
           user ? store.getCategories(user.id) : [...DEFAULT_CATEGORIES],
         );
@@ -383,10 +402,12 @@ export default function App() {
     };
   }, []);
 
+  const currentUserId = currentUser?.id;
+
   useEffect(() => {
     let active = true;
 
-    if (!currentUser) {
+    if (!currentUserId) {
       setAccounts([]);
       setAccountsReady(true);
       setAccountsLoadError(null);
@@ -395,29 +416,29 @@ export default function App() {
       };
     }
 
-    const user = currentUser;
+    const userId = currentUserId;
     setAccountsReady(false);
     setAccountsLoadError(null);
 
     async function loadUserAccounts() {
       try {
-        let loadedAccounts = await getAccounts(user.id);
+        let loadedAccounts = await getAccounts(userId);
         const storedTransactions = store.getTransactions();
         let localTransactions = storedTransactions;
         const legacyAccounts = store
           .getAccounts()
-          .filter((account) => account.userId === user.id);
+          .filter((account) => account.userId === userId);
 
         if (loadedAccounts.length === 0 && legacyAccounts.length > 0) {
           const migration = remapLegacyAccountIds(
-            user.id,
+            userId,
             legacyAccounts,
             localTransactions,
           );
           localTransactions = migration.transactions;
 
           loadedAccounts = await saveAccountChanges(
-            user.id,
+            userId,
             [],
             migration.accounts,
           );
@@ -427,15 +448,15 @@ export default function App() {
           store.saveTransactions(localTransactions);
         }
 
-        const categoriesFromSupabase = await getCategories(user.id);
-        const localCategories = store.getCategories(user.id);
+        const categoriesFromSupabase = await getCategories(userId);
+        const localCategories = store.getCategories(userId);
         const localCustomCategories: Category[] = store
-          .getCustomCategories(user.id)
+          .getCustomCategories(userId)
           .map((category): Category => {
             if (category.type) return category;
             const matchingTransaction = localTransactions.find(
               (transaction) =>
-                transaction.userId === user.id &&
+                transaction.userId === userId &&
                 transaction.category === category.name &&
                 transaction.type !== "transfer",
             );
@@ -489,7 +510,7 @@ export default function App() {
             );
           });
         const savedCategories = customCategoriesChanged
-          ? await saveCustomCategories(user.id, desiredCustomCategories)
+          ? await saveCustomCategories(userId, desiredCustomCategories)
           : categoriesFromSupabase;
         const mergedCategories = mergeCategories(
           savedCategories,
@@ -497,7 +518,7 @@ export default function App() {
         );
 
         const normalizedTransactions = remapLegacyTransactionIds(
-          user.id,
+          userId,
           localTransactions,
         );
         if (normalizedTransactions !== localTransactions) {
@@ -505,18 +526,18 @@ export default function App() {
           store.saveTransactions(localTransactions);
         }
 
-        const remoteTransactions = await getTransactions(user.id);
+        const remoteTransactions = await getTransactions(userId);
         const remoteTransactionIds = new Set(
           remoteTransactions.map((transaction) => transaction.id),
         );
         const missingTransactions = localTransactions.filter(
           (transaction) =>
-            transaction.userId === user.id &&
+            transaction.userId === userId &&
             !remoteTransactionIds.has(transaction.id),
         );
         if (missingTransactions.length > 0) {
           await saveTransactionChanges(
-            user.id,
+            userId,
             remoteTransactions,
             [...remoteTransactions, ...missingTransactions],
             loadedAccounts,
@@ -525,7 +546,9 @@ export default function App() {
         }
 
         const allTransactions = [
-          ...transactions.filter((transaction) => transaction.userId !== user.id),
+          ...transactions.filter(
+            (transaction) => transaction.userId !== userId,
+          ),
           ...remoteTransactions,
           ...missingTransactions,
         ];
@@ -550,7 +573,7 @@ export default function App() {
     return () => {
       active = false;
     };
-  }, [currentUser]);
+  }, [currentUserId]);
 
   // Sincronizar los datos locales de la aplicación.
   useEffect(() => {
@@ -694,7 +717,7 @@ export default function App() {
   const themeCtx = { theme, toggleTheme };
 
   if (!authReady) {
-    return <div role="status">Cargando sesión...</div>;
+    return <LoadingIndicator label="Cargando sesión" />;
   }
 
   if (authLoadError) {
@@ -707,7 +730,7 @@ export default function App() {
   }
 
   if (currentUser && !accountsReady) {
-    return <div role="status">Cargando tus datos...</div>;
+    return <LoadingIndicator label="Cargando tus datos" />;
   }
 
   if (accountsLoadError) {

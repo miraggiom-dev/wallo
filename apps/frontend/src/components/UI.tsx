@@ -741,6 +741,52 @@ export function ColorPicker({
           }}
         />
       ))}
+      <label
+        title="Elegir un color personalizado"
+        style={{
+          position: "relative",
+          display: "inline-flex",
+          alignItems: "center",
+          justifyContent: "center",
+          width: 32,
+          height: 32,
+          borderRadius: "50%",
+          background: value,
+          border: `1px solid ${C.border}`,
+          cursor: "pointer",
+          boxShadow: !colors.includes(value)
+            ? `0 0 0 2px ${C.surface}, 0 0 0 4px ${value}`
+            : "none",
+        }}
+      >
+        <span
+          aria-hidden="true"
+          style={{
+            color: "#fff",
+            fontSize: 20,
+            fontWeight: 700,
+            lineHeight: 1,
+            textShadow: "0 1px 3px #000",
+            pointerEvents: "none",
+          }}
+        >
+          +
+        </span>
+        <input
+          type="color"
+          aria-label="Elegir un color personalizado"
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          style={{
+            position: "absolute",
+            inset: 0,
+            width: "100%",
+            height: "100%",
+            opacity: 0,
+            cursor: "pointer",
+          }}
+        />
+      </label>
     </div>
   );
 }

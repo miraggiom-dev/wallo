@@ -233,6 +233,14 @@ export function transactionDisplayAmount(transaction: Transaction): number {
   );
 }
 
+export function formatAmountInput(value: string): string {
+  const [integerPart, decimalPart] = value.split(".");
+  const groupedInteger = integerPart.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  return decimalPart === undefined
+    ? groupedInteger
+    : `${groupedInteger},${decimalPart}`;
+}
+
 function formatNumberVE(amount: number): string {
   return new Intl.NumberFormat("es-VE", {
     minimumFractionDigits: 2,

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   convertCurrency,
+  formatAmountInput,
   fmtCurrency,
   toUSD,
   toVES,
@@ -13,6 +14,16 @@ const rates: ExchangeRates = {
   EUR: 900,
   USDT: 920,
 };
+
+describe("formato de importes escritos", () => {
+  it("separa miles con puntos y decimales con coma", () => {
+    expect(formatAmountInput("1234567.89")).toBe("1.234.567,89");
+  });
+
+  it("mantiene la coma visible mientras se escribe la parte decimal", () => {
+    expect(formatAmountInput("1234.")).toBe("1.234,");
+  });
+});
 
 function transaction(overrides: Partial<Transaction>): Transaction {
   return {

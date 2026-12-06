@@ -45,3 +45,21 @@ body.light-mode select option {
 body.light-mode input[type="date"]::-webkit-calendar-picker-indicator {
   filter: invert(0.3);
 }
+
+.loading-screen {
+  display: flex;
+  min-height: 100vh;
+  align-items: center;
+  justify-content: center;
+}
+
+.loading-spinner {
+  color: #a259c4;
+  animation: wallo-spin 0.9s linear infinite;
+}
+
+@keyframes wallo-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

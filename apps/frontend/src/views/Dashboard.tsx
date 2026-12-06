@@ -1,4 +1,5 @@
 import { useContext, useMemo, useState } from "react";
+import { ArrowLeftRight } from "lucide-react";
 import { AppContext } from "../App";
 import {
   useC,
@@ -25,6 +26,7 @@ export function DashboardView() {
   const [showTx, setShowTx] = useState(false);
   const [txInitType, setTxInitType] = useState<"income" | "expense">("expense");
   const [showTransfer, setShowTransfer] = useState(false);
+  const [summaryCurrency, setSummaryCurrency] = useState<"USD" | "VES">("USD");
 
   const userAccounts = ctx.accounts.filter((a) => a.userId === ctx.user.id);
   const userTxs = ctx.transactions.filter((t) => t.userId === ctx.user.id);
@@ -65,6 +67,14 @@ export function DashboardView() {
   const recentTxs = [...userTxs]
     .sort((a, b) => b.date.localeCompare(a.date))
     .slice(0, 6);
+  const showingVES = summaryCurrency === "VES";
+  const displayTotal = showingVES ? fmtVES(totalVES) : fmtUSD(totalUSD);
+  const displayIncome = showingVES
+    ? fmtVES(monthIncome * ctx.rates.USD)
+    : fmtUSD(monthIncome);
+  const displayExpense = showingVES
+    ? fmtVES(monthExpense * ctx.rates.USD)
+    : fmtUSD(monthExpense);
 
   return (
     <div
@@ -100,6 +110,40 @@ export function DashboardView() {
           }}
         />
 
+        <button
+          type="button"
+          onClick={() =>
+            setSummaryCurrency((currency) =>
+              currency === "USD" ? "VES" : "USD",
+            )
+          }
+          aria-label={
+            showingVES ? "Mostrar totales en dólares" : "Mostrar totales en bolívares"
+          }
+          aria-pressed={showingVES}
+          title={
+            showingVES ? "Cambiar a dólares" : "Cambiar a bolívares"
+          }
+          style={{
+            position: "absolute",
+            top: 16,
+            right: 16,
+            zIndex: 1,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            width: 38,
+            height: 38,
+            border: "1px solid rgba(255,255,255,0.3)",
+            borderRadius: 12,
+            background: "rgba(255,255,255,0.14)",
+            color: "#fff",
+            cursor: "pointer",
+          }}
+        >
+          <ArrowLeftRight size={19} aria-hidden="true" />
+        </button>
+
         <p
           style={{
             margin: "0 0 4px",
@@ -109,18 +153,18 @@ export function DashboardView() {
             letterSpacing: "0.1em",
           }}
         >
-          Total en dólares
+          Total en {showingVES ? "bolívares" : "dólares"}
         </p>
         <p
           style={{
             margin: "0 0 2px",
-            fontSize: 36,
+            fontSize: showingVES ? 30 : 36,
             fontWeight: 800,
             fontFamily: C.display,
             color: "#fff",
           }}
         >
-          {fmtUSD(totalUSD)}
+          {displayTotal}
         </p>
         <p
           style={{
@@ -129,7 +173,8 @@ export function DashboardView() {
             fontSize: 13,
           }}
         >
-          ≈ {fmtVES(totalVES)} (BCV {ctx.rates.USD.toFixed(2)})
+          ≈ {showingVES ? fmtUSD(totalUSD) : fmtVES(totalVES)} · BCV{" "}
+          {ctx.rates.USD.toFixed(2)}
         </p>
 
         <div style={{ display: "flex", gap: 12 }}>
@@ -160,7 +205,7 @@ export function DashboardView() {
                 fontSize: 15,
               }}
             >
-              +{fmtUSD(monthIncome)}
+              +{displayIncome}
             </p>
           </div>
           <div
@@ -188,9 +233,10 @@ export function DashboardView() {
                 fontFamily: C.display,
                 color: "#fff",
                 fontSize: 15,
+                
               }}
             >
-              −{fmtUSD(monthExpense)}
+              −{displayExpense}
             </p>
           </div>
         </div>

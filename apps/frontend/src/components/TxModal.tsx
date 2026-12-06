@@ -10,6 +10,7 @@ import {
   fmtCurrency,
   fmtVES,
   fmtUSD,
+  formatAmountInput,
   toVES,
   toUSD,
   transactionBalanceDelta,
@@ -1324,8 +1325,7 @@ export function TxModal({
           }}
         >
           {CURRENCIES.filter(
-            (c) =>
-              c.code === "USD" || c.code === "VES" || c.code === "USDT",
+            (c) => c.code === "USD" || c.code === "VES",
           ).map((cur) => (
             <button
               key={cur.code}
@@ -1393,7 +1393,7 @@ export function TxModal({
                 transition: "font-size 0.12s ease",
               }}
             >
-              {rawAmount}
+              {formatAmountInput(rawAmount)}
             </span>
           </div>
           <div
@@ -2467,7 +2467,7 @@ export function TransferModal({ onClose }: { onClose: () => void }) {
                 transition: "font-size 0.12s ease",
               }}
             >
-              {rawAmount}
+              {formatAmountInput(rawAmount)}
             </span>
           </div>
           <div
