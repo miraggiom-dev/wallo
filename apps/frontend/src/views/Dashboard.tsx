@@ -173,7 +173,7 @@ export function DashboardView() {
             fontSize: 13,
           }}
         >
-          ≈ {showingVES ? fmtUSD(totalUSD) : fmtVES(totalVES)} · BCV{" "}
+          ≈ {showingVES ? fmtUSD(totalUSD) : fmtVES(totalVES)} · Tasa USD/VES{" "}
           {ctx.rates.USD.toFixed(2)}
         </p>
 
@@ -246,9 +246,9 @@ export function DashboardView() {
         style={{ display: "flex", gap: 8, marginBottom: 20, flexWrap: "wrap" }}
       >
         {[
-          { label: "USD / BCV", value: `Bs. ${ctx.rates.USD.toFixed(2)}` },
-          { label: "EUR / BCV", value: `Bs. ${ctx.rates.EUR.toFixed(2)}` },
-          { label: "USDT", value: `Bs. ${ctx.rates.USDT.toFixed(2)}` },
+          { label: "USD / VES", value: `Bs. ${ctx.rates.USD.toFixed(2)}` },
+          { label: "EUR / VES", value: `Bs. ${ctx.rates.EUR.toFixed(2)}` },
+          { label: "P2P / VES", value: `Bs. ${ctx.rates.P2P.toFixed(2)}` },
         ].map((r) => (
           <div
             key={r.label}

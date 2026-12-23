@@ -17,6 +17,9 @@ import { CURRENCIES, ACCOUNT_COLORS, uid } from "../store";
 import type { Currency, Account } from "../types";
 import walloLogo from "@/assets/wallo-logo.JPG";
 
+const EMAIL_REGEX =
+  /^[A-Z0-9][A-Z0-9._%+-]*@[A-Z0-9](?:[A-Z0-9-]*[A-Z0-9])?(?:\.[A-Z0-9](?:[A-Z0-9-]*[A-Z0-9])?)+$/i;
+
 // Contenedor compartido de autenticación.
 function AuthShell({ children }: { children: ReactNode }) {
   const C = useC();
@@ -99,18 +102,34 @@ export function LoginView() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPass, setShowPass] = useState(false);
-  const [error, setError] = useState("");
+  const [emailError, setEmailError] = useState("");
+  const [passwordError, setPasswordError] = useState("");
   const [showReset, setShowReset] = useState(false);
 
   async function handleLogin(e: FormEvent) {
     e.preventDefault();
-    setError("");
+    setEmailError("");
+    setPasswordError("");
+    if (!email.trim()) {
+      setEmailError("Ingresa tu correo electrónico.");
+      return;
+    }
+    if (!EMAIL_REGEX.test(email.trim())) {
+      setEmailError("Ingresa un correo electrónico válido.");
+      return;
+    }
+    if (!password) {
+      setPasswordError("Ingresa tu contraseña.");
+      return;
+    }
 
     try {
       await ctx.login(email.trim(), password);
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "No se pudo iniciar sesión.",
+      setPasswordError(
+        err instanceof Error
+          ? err.message
+          : "No se pudo iniciar sesión. Inténtalo nuevamente.",
       );
     }
   }
@@ -118,6 +137,7 @@ export function LoginView() {
   return (
     <AuthShell>
       <form
+        noValidate
         onSubmit={handleLogin}
         style={{ display: "flex", flexDirection: "column", gap: 16 }}
       >
@@ -126,8 +146,12 @@ export function LoginView() {
           type="email"
           placeholder="tu@correo.com"
           value={email}
-          onChange={(e) => setEmail(e.target.value)}
+          onChange={(e) => {
+            setEmail(e.target.value);
+            setEmailError("");
+          }}
           autoComplete="email"
+          error={emailError}
           required
         />
         <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
@@ -147,12 +171,19 @@ export function LoginView() {
               type={showPass ? "text" : "password"}
               placeholder="••••••••"
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                setPasswordError("");
+              }}
               autoComplete="current-password"
+              aria-invalid={Boolean(passwordError)}
+              aria-describedby={
+                passwordError ? "login-password-error" : undefined
+              }
               required
               style={{
                 background: C.surface2,
-                border: `1px solid ${C.border}`,
+                border: `1px solid ${passwordError ? C.expense : C.border}`,
                 borderRadius: 12,
                 padding: "12px 48px 12px 16px",
                 color: C.text,
@@ -163,16 +194,27 @@ export function LoginView() {
                 boxSizing: "border-box",
               }}
               onFocus={(e) => (e.currentTarget.style.borderColor = C.primary)}
-              onBlur={(e) => (e.currentTarget.style.borderColor = C.border)}
+              onBlur={(e) =>
+                (e.currentTarget.style.borderColor = passwordError
+                  ? C.expense
+                  : C.border)
+              }
             />
             <EyeToggle
               visible={showPass}
               onToggle={() => setShowPass((p) => !p)}
             />
           </div>
+          {passwordError && (
+            <p
+              id="login-password-error"
+              role="alert"
+              style={{ margin: 0, fontSize: 12, color: C.expense }}
+            >
+              {passwordError}
+            </p>
+          )}
         </div>
-
-        {error && <Alert msg={error} />}
 
         <Btn type="submit" fullWidth style={{ marginTop: 4 }}>
           Iniciar sesión
@@ -221,6 +263,14 @@ function ForgotPasswordModal({ onClose }: { onClose: () => void }) {
   async function handleFindEmail(e: FormEvent) {
     e.preventDefault();
     setError("");
+    if (!email.trim()) {
+      setError("Ingresa tu correo electrónico.");
+      return;
+    }
+    if (!EMAIL_REGEX.test(email.trim())) {
+      setError("Ingresa un correo electrónico válido.");
+      return;
+    }
     try {
       await ctx.requestPasswordReset(email.trim());
       setSuccess(true);
@@ -352,6 +402,7 @@ function ForgotPasswordModal({ onClose }: { onClose: () => void }) {
             </div>
 
             <form
+              noValidate
               onSubmit={handleFindEmail}
               style={{ display: "flex", flexDirection: "column", gap: 14 }}
             >
@@ -360,10 +411,13 @@ function ForgotPasswordModal({ onClose }: { onClose: () => void }) {
                 type="email"
                 placeholder="tu@correo.com"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  setError("");
+                }}
+                error={error}
                 required
               />
-              {error && <Alert msg={error} />}
               <Btn type="submit" fullWidth>
                 Enviar enlace
               </Btn>
@@ -380,19 +434,21 @@ export function ResetPasswordView() {
   const ctx = useContext(AppContext)!;
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [error, setError] = useState("");
+  const [passwordError, setPasswordError] = useState("");
+  const [confirmError, setConfirmError] = useState("");
   const [success, setSuccess] = useState(false);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    setError("");
+    setPasswordError("");
+    setConfirmError("");
 
     if (password.length < 8) {
-      setError("La contraseña debe tener mínimo 8 caracteres.");
+      setPasswordError("La contraseña debe tener mínimo 8 caracteres.");
       return;
     }
     if (password !== confirmPassword) {
-      setError("Las contraseñas no coinciden.");
+      setConfirmError("Las contraseñas no coinciden.");
       return;
     }
 
@@ -401,7 +457,7 @@ export function ResetPasswordView() {
       setSuccess(true);
       window.setTimeout(() => ctx.setView("dashboard"), 1200);
     } catch (err) {
-      setError(
+      setPasswordError(
         err instanceof Error
           ? err.message
           : "No se pudo actualizar la contraseña.",
@@ -412,6 +468,7 @@ export function ResetPasswordView() {
   return (
     <AuthShell>
       <form
+        noValidate
         onSubmit={handleSubmit}
         style={{ display: "flex", flexDirection: "column", gap: 16 }}
       >
@@ -428,17 +485,24 @@ export function ResetPasswordView() {
           label="Contraseña (mínimo 8 caracteres)"
           type="password"
           value={password}
-          onChange={(e) => setPassword(e.target.value)}
+          onChange={(e) => {
+            setPassword(e.target.value);
+            setPasswordError("");
+          }}
+          error={passwordError}
           required
         />
         <Input
           label="Confirmar contraseña"
           type="password"
           value={confirmPassword}
-          onChange={(e) => setConfirmPassword(e.target.value)}
+          onChange={(e) => {
+            setConfirmPassword(e.target.value);
+            setConfirmError("");
+          }}
+          error={confirmError}
           required
         />
-        {error && <Alert msg={error} />}
         {success && (
           <Alert msg="Contraseña actualizada correctamente." type="success" />
         )}
@@ -475,15 +539,13 @@ export function RegisterView() {
       Record<"name" | "email" | "password" | "confirm", string>
     > = {};
     const normalizedEmail = email.trim().toLowerCase();
-    const emailRegex =
-      /^[A-Z0-9][A-Z0-9._%+-]*@[A-Z0-9](?:[A-Z0-9-]*[A-Z0-9])?(?:\.[A-Z0-9](?:[A-Z0-9-]*[A-Z0-9])?)+$/i;
 
     if (!name.trim()) {
       validationErrors.name = "Ingresa tu nombre.";
     }
     if (!email.trim()) {
       validationErrors.email = "Ingresa tu correo.";
-    } else if (!emailRegex.test(email.trim())) {
+    } else if (!EMAIL_REGEX.test(email.trim())) {
       validationErrors.email =
         "Ingresa caracteres válidos en el correo electrónico.";
     }
@@ -513,12 +575,11 @@ export function RegisterView() {
           : "¡Registro exitoso! Ahora crea tu primera cuenta.",
       );
     } catch (err) {
-      const errorMessage =
-        err instanceof Error ? err.message : "No se pudo crear la cuenta.";
       setFieldErrors({
-        email: /email.*rate limit|rate limit.*email/i.test(errorMessage)
-          ? "Supabase limitó temporalmente los correos de registro. Espera antes de intentarlo de nuevo o configura un proveedor SMTP propio."
-          : errorMessage,
+        email:
+          err instanceof Error
+            ? err.message
+            : "No se pudo crear la cuenta. Inténtalo nuevamente.",
       });
     } finally {
       setIsSubmitting(false);

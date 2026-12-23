@@ -1,11 +1,4 @@
-import type {
-  User,
-  Account,
-  Transaction,
-  Category,
-  ExchangeRates,
-  Currency,
-} from "./types";
+import type { Transaction, ExchangeRates, Currency } from "./types";
 
 export const ACCOUNT_COLORS: readonly string[] = [
   "#A259C4",
@@ -27,156 +20,8 @@ export const CURRENCIES: readonly {
   { code: "VES", label: "Bolívares", symbol: "Bs." },
   { code: "USD", label: "Dólares", symbol: "$" },
   { code: "EUR", label: "Euros", symbol: "€" },
-  { code: "USDT", label: "USDT", symbol: "$" },
+  { code: "P2P", label: "P2P", symbol: "P2P" },
 ] as const;
-
-export const DEFAULT_RATES: ExchangeRates = {
-  USD: 794.99,
-  EUR: 922.69,
-  USDT: 794.99,
-};
-
-export const DEFAULT_CATEGORIES: readonly Category[] = [
-  {
-    id: "cat-comida",
-    name: "Comida",
-    type: "expense",
-    icon: "icon-comida",
-    isDefault: true,
-    subcategories: ["Restaurante", "Supermercado", "Delivery"],
-  },
-  {
-    id: "cat-transporte",
-    name: "Transporte",
-    type: "expense",
-    icon: "icon-transporte",
-    isDefault: true,
-    subcategories: ["Gasolina", "Taxi/Uber", "Transporte público"],
-  },
-  {
-    id: "cat-salud",
-    name: "Salud",
-    type: "expense",
-    icon: "icon-salud",
-    isDefault: true,
-    subcategories: ["Farmacia", "Médico", "Gimnasio"],
-  },
-  {
-    id: "cat-entretenimiento",
-    name: "Entretenimiento",
-    type: "expense",
-    icon: "icon-entretenimiento",
-    isDefault: true,
-    subcategories: ["Streaming", "Salidas", "Videojuegos"],
-  },
-  {
-    id: "cat-servicios",
-    name: "Servicios",
-    type: "expense",
-    icon: "icon-servicios",
-    isDefault: true,
-    subcategories: ["Internet", "Electricidad", "Agua"],
-  },
-  {
-    id: "cat-salario",
-    name: "Salario",
-    type: "income",
-    icon: "icon-salario",
-    isDefault: true,
-    subcategories: ["Quincenal", "Mensual", "Bono"],
-  },
-  {
-    id: "cat-freelance",
-    name: "Freelance",
-    type: "income",
-    icon: "icon-freelance",
-    isDefault: true,
-    subcategories: ["Diseño", "Desarrollo", "Consultoría"],
-  },
-  {
-    id: "cat-otros",
-    name: "Otros",
-    type: "expense",
-    icon: "icon-otros",
-    isDefault: true,
-    subcategories: [],
-  },
-] as const;
-
-const STORAGE_KEYS = {
-  USERS: "wallo_users",
-  SESSION: "wallo_session",
-  ACCOUNTS: "wallo_accounts",
-  TRANSACTIONS: "wallo_transactions",
-  CATEGORIES: (userId: string) => `wallo_cats_${userId}`,
-} as const;
-
-function getItem<T>(key: string, fallback: T): T {
-  try {
-    const raw = localStorage.getItem(key);
-    return raw !== null ? (JSON.parse(raw) as T) : fallback;
-  } catch {
-    return fallback;
-  }
-}
-
-function setItem<T>(key: string, value: T): void {
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-  } catch (error) {
-    console.error(`Failed to persist "${key}" to localStorage:`, error);
-  }
-}
-
-function getArray<T>(key: string): T[] {
-  const value = getItem<unknown>(key, []);
-  return Array.isArray(value) ? (value as T[]) : [];
-}
-
-function isStoredUser(value: unknown): value is User {
-  if (!value || typeof value !== "object") return false;
-  const user = value as Partial<User>;
-  return (
-    typeof user.id === "string" &&
-    typeof user.email === "string" &&
-    typeof user.password === "string" &&
-    typeof user.name === "string" &&
-    typeof user.createdAt === "string"
-  );
-}
-
-export const store = {
-  getUsers: (): User[] => getArray<User>(STORAGE_KEYS.USERS),
-  saveUsers: (users: User[]): void => setItem(STORAGE_KEYS.USERS, users),
-
-  getSession: (): User | null => {
-    const session = getItem<unknown>(STORAGE_KEYS.SESSION, null);
-    return isStoredUser(session) ? session : null;
-  },
-  saveSession: (user: User | null): void => setItem(STORAGE_KEYS.SESSION, user),
-
-  getAccounts: (): Account[] => getArray<Account>(STORAGE_KEYS.ACCOUNTS),
-  saveAccounts: (accounts: Account[]): void =>
-    setItem(STORAGE_KEYS.ACCOUNTS, accounts),
-
-  getTransactions: (): Transaction[] =>
-    getArray<Transaction>(STORAGE_KEYS.TRANSACTIONS),
-  saveTransactions: (transactions: Transaction[]): void =>
-    setItem(STORAGE_KEYS.TRANSACTIONS, transactions),
-
-  getCategories: (userId: string): Category[] => {
-    const custom = getArray<Category>(STORAGE_KEYS.CATEGORIES(userId));
-    return custom.some((category) => category.isDefault)
-      ? custom
-      : [...DEFAULT_CATEGORIES, ...custom];
-  },
-  getCustomCategories: (userId: string): Category[] =>
-    getArray<Category>(STORAGE_KEYS.CATEGORIES(userId)).filter(
-      (category) => !category.isDefault,
-    ),
-  saveCustomCategories: (userId: string, categories: Category[]): void =>
-    setItem(STORAGE_KEYS.CATEGORIES(userId), categories),
-};
 
 export function toVES(
   amount: number,
@@ -184,7 +29,7 @@ export function toVES(
   rates: ExchangeRates,
 ): number {
   if (currency === "VES") return amount;
-  const rate = rates[currency === "USDT" ? "USD" : currency];
+  const rate = rates[currency];
   return rate > 0 ? amount * rate : 0;
 }
 
@@ -206,7 +51,7 @@ export function convertCurrency(
   if (fromCurrency === toCurrency) return amount;
   const ves = toVES(amount, fromCurrency, rates);
   if (toCurrency === "VES") return ves;
-  const targetRate = rates[toCurrency === "USDT" ? "USD" : toCurrency];
+  const targetRate = rates[toCurrency];
   return targetRate > 0 ? ves / targetRate : 0;
 }
 
@@ -266,11 +111,8 @@ export function fmtCurrency(amount: number, currency: Currency): string {
         style: "currency",
         currency: "EUR",
       }).format(amount);
-    case "USDT":
-      return new Intl.NumberFormat("en-US", {
-        style: "currency",
-        currency: "USD",
-      }).format(amount);
+    case "P2P":
+      return `P2P ${formatNumberVE(amount)}`;
   }
 }
 

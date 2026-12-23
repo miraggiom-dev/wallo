@@ -3,8 +3,11 @@
   "private": true,
   "version": "1.0.0",
   "scripts": {
+    "dev": "pnpm --dir apps/frontend run dev",
     "dev:frontend": "pnpm --dir apps/frontend run dev",
-    "dev:backend": "pnpm --filter backend dev",
-    "build:frontend": "pnpm --dir apps/frontend run build"
+    "build:frontend": "pnpm --dir apps/frontend run build",
+    "typecheck": "pnpm --dir apps/frontend run typecheck",
+    "test": "pnpm --dir apps/frontend run test",
+    "build": "pnpm --dir apps/frontend run build"
   }
 }

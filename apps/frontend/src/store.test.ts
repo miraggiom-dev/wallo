@@ -12,7 +12,7 @@ import type { ExchangeRates, Transaction } from "./types";
 const rates: ExchangeRates = {
   USD: 800,
   EUR: 900,
-  USDT: 920,
+  P2P: 920,
 };
 
 describe("formato de importes escritos", () => {
@@ -53,11 +53,11 @@ describe("conversiones de moneda", () => {
     expect(convertCurrency(10, "USD", "EUR", rates)).toBeCloseTo(8.8889);
   });
 
-  it("trata USDT a la par con USD en conversiones y formato", () => {
-    expect(toVES(10, "USDT", rates)).toBe(8000);
-    expect(convertCurrency(10, "USDT", "USD", rates)).toBe(10);
-    expect(convertCurrency(10, "USD", "USDT", rates)).toBe(10);
-    expect(fmtCurrency(10, "USDT")).toBe(fmtCurrency(10, "USD"));
+  it("aplica la tasa P2P independiente de USD", () => {
+    expect(toVES(10, "P2P", rates)).toBe(9200);
+    expect(convertCurrency(10, "P2P", "USD", rates)).toBe(11.5);
+    expect(convertCurrency(10, "USD", "P2P", rates)).toBeCloseTo(8.69565);
+    expect(fmtCurrency(10, "P2P")).toContain("P2P");
   });
 
   it("mantiene el importe cuando las monedas coinciden", () => {

@@ -19,7 +19,9 @@ export function SettingsView() {
   const [newPw, setNewPw] = useState("");
   const [confirmPw, setConfirmPw] = useState("");
   const [pwMsg, setPwMsg] = useState("");
-  const [pwError, setPwError] = useState("");
+  const [currentPwError, setCurrentPwError] = useState("");
+  const [newPwError, setNewPwError] = useState("");
+  const [confirmPwError, setConfirmPwError] = useState("");
 
   // Eliminación de cuenta.
   const [deleteConfirm, setDeleteConfirm] = useState("");
@@ -61,13 +63,19 @@ export function SettingsView() {
   async function handleChangePassword(e: React.FormEvent) {
     e.preventDefault();
     setPwMsg("");
-    setPwError("");
+    setCurrentPwError("");
+    setNewPwError("");
+    setConfirmPwError("");
+    if (!currentPw) {
+      setCurrentPwError("Ingresa tu contraseña actual.");
+      return;
+    }
     if (newPw.length < 8) {
-      setPwError("La nueva contraseña debe tener mínimo 8 caracteres.");
+      setNewPwError("La nueva contraseña debe tener mínimo 8 caracteres.");
       return;
     }
     if (newPw !== confirmPw) {
-      setPwError("Las contraseñas no coinciden.");
+      setConfirmPwError("Las contraseñas no coinciden.");
       return;
     }
 
@@ -78,11 +86,15 @@ export function SettingsView() {
       setConfirmPw("");
       setPwMsg("Contraseña actualizada correctamente.");
     } catch (error) {
-      setPwError(
+      const message =
         error instanceof Error
           ? error.message
-          : "No se pudo cambiar la contraseña.",
-      );
+          : "No se pudo cambiar la contraseña. Inténtalo nuevamente.";
+      if (message === "La contraseña es inválida, intente nuevamente.") {
+        setCurrentPwError(message);
+      } else {
+        setNewPwError(message);
+      }
     }
   }
 
@@ -229,6 +241,7 @@ export function SettingsView() {
       {/* ── Pestaña de contraseña ── */}
       {tab === "password" && (
         <form
+          noValidate
           onSubmit={handleChangePassword}
           style={{ display: "flex", flexDirection: "column", gap: 16 }}
         >
@@ -237,7 +250,11 @@ export function SettingsView() {
             type="password"
             placeholder="••••••••"
             value={currentPw}
-            onChange={(e) => setCurrentPw(e.target.value)}
+            onChange={(e) => {
+              setCurrentPw(e.target.value);
+              setCurrentPwError("");
+            }}
+            error={currentPwError}
             required
           />
           <Input
@@ -245,7 +262,11 @@ export function SettingsView() {
             type="password"
             placeholder="••••••••"
             value={newPw}
-            onChange={(e) => setNewPw(e.target.value)}
+            onChange={(e) => {
+              setNewPw(e.target.value);
+              setNewPwError("");
+            }}
+            error={newPwError}
             required
           />
           <Input
@@ -253,11 +274,14 @@ export function SettingsView() {
             type="password"
             placeholder="••••••••"
             value={confirmPw}
-            onChange={(e) => setConfirmPw(e.target.value)}
+            onChange={(e) => {
+              setConfirmPw(e.target.value);
+              setConfirmPwError("");
+            }}
+            error={confirmPwError}
             required
           />
 
-          {pwError && <Alert msg={pwError} />}
           {pwMsg && <Alert msg={pwMsg} type="success" />}
 
           <Btn type="submit" fullWidth>

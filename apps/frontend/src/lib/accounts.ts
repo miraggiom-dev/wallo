@@ -20,7 +20,7 @@ function mapAccount(value: unknown): Account {
     value === "VES" ||
     value === "USD" ||
     value === "EUR" ||
-    value === "USDT";
+    value === "P2P";
   const isScope = (value: unknown): value is AccountScope =>
     value === "nacional" || value === "internacional";
 

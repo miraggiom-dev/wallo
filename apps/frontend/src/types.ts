@@ -1,4 +1,4 @@
-export type Currency = "VES" | "USD" | "EUR" | "USDT";
+export type Currency = "VES" | "USD" | "EUR" | "P2P";
 
 export type TxType = "income" | "expense" | "transfer";
 
@@ -71,7 +71,7 @@ export interface Category {
 }
 
 export interface ExchangeRates {
-  USD: number; // VES por cada USD (BCV).
-  EUR: number; // VES por cada EUR (BCV).
-  USDT: number; // VES por USDT, tratado a la par con USD.
+  USD: number;
+  EUR: number;
+  P2P: number;
 }

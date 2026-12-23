@@ -223,7 +223,7 @@ export function CurrencyIcon({
           €
         </span>
       );
-    case "USDT":
+    case "P2P":
       return (
         <span
           style={{
@@ -232,7 +232,7 @@ export function CurrencyIcon({
             color: isDark ? "#4ade80" : "#15803d",
           }}
         >
-          $
+          P2P
         </span>
       );
     default:

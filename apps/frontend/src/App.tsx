@@ -7,238 +7,8 @@ import {
   useRef,
 } from "react";
 import { LoaderCircle } from "lucide-react";
-import type {
-  AppUser,
-  User,
-  Account,
-  Transaction,
-  Category,
-  ExchangeRates,
-  AppView,
-} from "./types";
-import { store, DEFAULT_RATES, DEFAULT_CATEGORIES } from "./store";
-import { ThemeContext, type Theme } from "./components/UI";
-import { supabase } from "./lib/supabase";
-import {
-  changePassword as changePasswordWithSupabase,
-  requestPasswordReset as requestPasswordResetWithSupabase,
-  signIn,
-  signOut,
-  signUp,
-  updatePassword as updatePasswordWithSupabase,
-  updateProfile,
-} from "./lib/auth";
-import { getAccounts, saveAccountChanges } from "./lib/accounts";
-import {
-  remapLegacyAccountIds,
-  remapLegacyTransactionIds,
-} from "./lib/legacyAccountMigration";
-import { getCategories, saveCustomCategories } from "./lib/categories";
-import { getTransactions, saveTransactionChanges } from "./lib/transactions";
-import { getErrorMessage } from "./lib/errors";
-import type { User as SupabaseUser } from "@supabase/supabase-js";
-
-function toAppUser(user: SupabaseUser): AppUser {
-  const name = user.user_metadata.name;
-  return {
-    id: user.id,
-    email: user.email ?? "",
-    name: typeof name === "string" ? name : "",
-    createdAt: user.created_at,
-  };
-}
-
-// ─── Cargar datos demo en la primera ejecución ────────────────────────────────
-function seedDemoData() {
-  if (store.getUsers().length > 0) return; // Los datos ya fueron cargados.
-
-  const demoUser: User = {
-    id: "demo-user-1",
-    email: "demo@wallo.app",
-    password: "wallo123",
-    name: "Usuario Demo",
-    createdAt: "2026-08-01T00:00:00.000Z",
-  };
-
-  const accounts: Account[] = [
-    {
-      id: "acc-1",
-      userId: "demo-user-1",
-      name: "Banco Venezuela",
-      currency: "VES",
-      balance: 46350.84,
-      color: "#A259C4",
-      createdAt: "2026-08-01T00:00:00.000Z",
-    },
-    {
-      id: "acc-2",
-      userId: "demo-user-1",
-      name: "Zelle",
-      currency: "USD",
-      balance: 340.0,
-      color: "#7C3AED",
-      createdAt: "2026-08-01T00:00:00.000Z",
-    },
-    {
-      id: "acc-3",
-      userId: "demo-user-1",
-      name: "Efectivo",
-      currency: "USD",
-      balance: 85.5,
-      color: "#DB2777",
-      createdAt: "2026-08-01T00:00:00.000Z",
-    },
-    {
-      id: "acc-4",
-      userId: "demo-user-1",
-      name: "Binance",
-      currency: "USDT",
-      balance: 120.0,
-      color: "#059669",
-      createdAt: "2026-08-01T00:00:00.000Z",
-    },
-  ];
-
-  const transactions: Transaction[] = [
-    {
-      id: "tx-1",
-      userId: "demo-user-1",
-      accountId: "acc-2",
-      type: "income",
-      amount: 800,
-      currency: "USD",
-      category: "Salario",
-      subcategory: "Quincenal",
-      description: "Pago quincenal trabajo remoto",
-      date: "2026-08-15",
-      createdAt: "2026-08-15T12:00:00.000Z",
-    },
-    {
-      id: "tx-2",
-      userId: "demo-user-1",
-      accountId: "acc-1",
-      type: "income",
-      amount: 12500,
-      currency: "VES",
-      category: "Freelance",
-      subcategory: "Diseño",
-      description: "Diseño logo cliente",
-      date: "2026-08-14",
-      createdAt: "2026-08-14T12:00:00.000Z",
-    },
-    {
-      id: "tx-3",
-      userId: "demo-user-1",
-      accountId: "acc-3",
-      type: "expense",
-      amount: 45,
-      currency: "USD",
-      category: "Comida",
-      subcategory: "Delivery",
-      description: "PedidosYa cena",
-      date: "2026-08-23",
-      createdAt: "2026-08-23T12:00:00.000Z",
-    },
-    {
-      id: "tx-4",
-      userId: "demo-user-1",
-      accountId: "acc-1",
-      type: "expense",
-      amount: 8400,
-      currency: "VES",
-      category: "Servicios",
-      subcategory: "Internet",
-      description: "Internet CANTV",
-      date: "2026-08-20",
-      createdAt: "2026-08-20T12:00:00.000Z",
-    },
-    {
-      id: "tx-5",
-      userId: "demo-user-1",
-      accountId: "acc-1",
-      type: "expense",
-      amount: 3200,
-      currency: "VES",
-      category: "Comida",
-      subcategory: "Supermercado",
-      description: "Excelsior Gama",
-      date: "2026-08-18",
-      createdAt: "2026-08-18T12:00:00.000Z",
-    },
-    {
-      id: "tx-6",
-      userId: "demo-user-1",
-      accountId: "acc-3",
-      type: "expense",
-      amount: 12,
-      currency: "USD",
-      category: "Entretenimiento",
-      subcategory: "Streaming",
-      description: "Spotify Premium",
-      date: "2026-08-17",
-      createdAt: "2026-08-17T12:00:00.000Z",
-    },
-    {
-      id: "tx-7",
-      userId: "demo-user-1",
-      accountId: "acc-4",
-      type: "expense",
-      amount: 30,
-      currency: "USDT",
-      category: "Salud",
-      subcategory: "Farmacia",
-      description: "Medicamentos",
-      date: "2026-08-16",
-      createdAt: "2026-08-16T12:00:00.000Z",
-    },
-    {
-      id: "tx-8",
-      userId: "demo-user-1",
-      accountId: "acc-2",
-      type: "transfer",
-      amount: 100,
-      currency: "USD",
-      category: "Transferencia",
-      description: "A Binance",
-      date: "2026-08-12",
-      toAccountId: "acc-4",
-      toAmount: 100,
-      createdAt: "2026-08-12T12:00:00.000Z",
-    },
-    {
-      id: "tx-9",
-      userId: "demo-user-1",
-      accountId: "acc-3",
-      type: "expense",
-      amount: 28,
-      currency: "USD",
-      category: "Transporte",
-      subcategory: "Taxi/Uber",
-      description: "Uber aeropuerto",
-      date: "2026-08-10",
-      createdAt: "2026-08-10T12:00:00.000Z",
-    },
-    {
-      id: "tx-10",
-      userId: "demo-user-1",
-      accountId: "acc-1",
-      type: "income",
-      amount: 35050,
-      currency: "VES",
-      category: "Salario",
-      subcategory: "Mensual",
-      description: "Bono alimentación",
-      date: "2026-08-05",
-      createdAt: "2026-08-05T12:00:00.000Z",
-    },
-  ];
-
-  store.saveUsers([demoUser]);
-  store.saveAccounts(accounts);
-  store.saveTransactions(transactions);
-}
-
 import { Layout } from "./components/Layout";
+import { ThemeContext, type Theme } from "./components/UI";
 import {
   LoginView,
   RegisterView,
@@ -250,6 +20,40 @@ import { TransactionsView } from "./views/Transactions";
 import { AccountsView, AccountDetailView } from "./views/Accounts";
 import { SettingsView } from "./views/Settings";
 import { CategoriesView } from "./views/Categories";
+import type {
+  AppUser,
+  Account,
+  Transaction,
+  Category,
+  ExchangeRates,
+  AppView,
+} from "./types";
+import { supabase } from "./lib/supabase";
+import {
+  changePassword as changePasswordWithSupabase,
+  requestPasswordReset as requestPasswordResetWithSupabase,
+  signIn,
+  signOut,
+  signUp,
+  updatePassword as updatePasswordWithSupabase,
+  updateProfile,
+} from "./lib/auth";
+import { getAccounts, saveAccountChanges } from "./lib/accounts";
+import { getCategories, saveCustomCategories } from "./lib/categories";
+import { getTransactions, saveTransactionChanges } from "./lib/transactions";
+import { getErrorMessage } from "./lib/errors";
+import { getExchangeRates } from "./lib/exchangeRates";
+import type { User as SupabaseUser } from "@supabase/supabase-js";
+
+function toAppUser(user: SupabaseUser): AppUser {
+  const name = user.user_metadata.name;
+  return {
+    id: user.id,
+    email: user.email ?? "",
+    name: typeof name === "string" ? name : "",
+    createdAt: user.created_at,
+  };
+}
 
 // ─── Contexto global de la aplicación ─────────────────────────────────────────
 export interface AppContextType {
@@ -283,6 +87,8 @@ export interface AppContextType {
 
 export const AppContext = createContext<AppContextType | null>(null);
 
+const UNLOADED_RATES: ExchangeRates = { USD: 0, EUR: 0, P2P: 0 };
+
 function LoadingIndicator({ label }: { label: string }) {
   return (
     <div className="loading-screen" role="status" aria-label={label}>
@@ -315,19 +121,13 @@ export default function App() {
   const [accountsLoadError, setAccountsLoadError] = useState<string | null>(
     null,
   );
-  const [transactions, setTransactions] = useState<Transaction[]>(() =>
-    store.getTransactions(),
-  );
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [view, setViewState] = useState<AppView>("login");
   const [selectedAccountId, setSelectedAccountId] = useState<string | null>(
     null,
   );
-  const [categories, setCategories] = useState<Category[]>([
-    ...DEFAULT_CATEGORIES,
-  ]);
-
-  // Tasas BCV: están fijas durante la prueba y luego vendrán de una API.
-  const rates: ExchangeRates = DEFAULT_RATES;
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [rates, setRates] = useState<ExchangeRates>(UNLOADED_RATES);
 
   useEffect(() => {
     let active = true;
@@ -343,11 +143,12 @@ export default function App() {
       if (authUserId.current !== nextUserId) {
         authUserId.current = nextUserId;
         setAccountsReady(!user);
+        setAccounts([]);
+        setTransactions([]);
+        setCategories([]);
+        setRates(UNLOADED_RATES);
       }
       setCurrentUser(user);
-      setCategories(
-        user ? store.getCategories(user.id) : [...DEFAULT_CATEGORIES],
-      );
       setAuthReady(true);
       setAuthLoadError(null);
 
@@ -374,11 +175,12 @@ export default function App() {
         if (authUserId.current !== nextUserId) {
           authUserId.current = nextUserId;
           setAccountsReady(!user);
+          setAccounts([]);
+          setTransactions([]);
+          setCategories([]);
+          setRates(UNLOADED_RATES);
         }
         setCurrentUser(user);
-        setCategories(
-          user ? store.getCategories(user.id) : [...DEFAULT_CATEGORIES],
-        );
         if (user) setViewState("dashboard");
         setAuthReady(true);
         setAuthLoadError(null);
@@ -419,104 +221,22 @@ export default function App() {
 
     async function loadUserAccounts() {
       try {
-        let loadedAccounts = await getAccounts(userId);
-        const storedTransactions = store.getTransactions();
-        let localTransactions = storedTransactions;
-        const legacyAccounts = store
-          .getAccounts()
-          .filter((account) => account.userId === userId);
-
-        if (loadedAccounts.length === 0 && legacyAccounts.length > 0) {
-          const migration = remapLegacyAccountIds(
-            userId,
-            legacyAccounts,
-            localTransactions,
-          );
-          localTransactions = migration.transactions;
-
-          loadedAccounts = await saveAccountChanges(
-            userId,
-            [],
-            migration.accounts,
-          );
-        }
-
-        if (localTransactions !== storedTransactions) {
-          store.saveTransactions(localTransactions);
-        }
-
-        const categoriesFromSupabase = await getCategories(userId);
-        const localCustomCategories: Category[] = store
-          .getCustomCategories(userId)
-          .map((category): Category => {
-            if (category.type) return category;
-            const matchingTransaction = localTransactions.find(
-              (transaction) =>
-                transaction.userId === userId &&
-                transaction.category === category.name &&
-                transaction.type !== "transfer",
-            );
-            return {
-              ...category,
-              type:
-                matchingTransaction?.type === "income"
-                  ? "income"
-                  : "expense",
-            };
-          });
-        const remoteNames = new Set(
-          categoriesFromSupabase.map((category) => category.name),
-        );
-        const desiredCategories = [
-          ...categoriesFromSupabase,
-          ...localCustomCategories.filter(
-            (category) => !remoteNames.has(category.name),
-          ),
-        ];
-        const savedCategories = await saveCustomCategories(
-          userId,
-          desiredCategories,
-        );
-
-        const normalizedTransactions = remapLegacyTransactionIds(
-          userId,
-          localTransactions,
-        );
-        if (normalizedTransactions !== localTransactions) {
-          localTransactions = normalizedTransactions;
-          store.saveTransactions(localTransactions);
-        }
-
-        const remoteTransactions = await getTransactions(userId);
-        const remoteTransactionIds = new Set(
-          remoteTransactions.map((transaction) => transaction.id),
-        );
-        const missingTransactions = localTransactions.filter(
-          (transaction) =>
-            transaction.userId === userId &&
-            !remoteTransactionIds.has(transaction.id),
-        );
-        if (missingTransactions.length > 0) {
-          await saveTransactionChanges(
-            userId,
-            remoteTransactions,
-            [...remoteTransactions, ...missingTransactions],
-            loadedAccounts,
-            true,
-          );
-        }
-
-        const allTransactions = [
-          ...transactions.filter(
-            (transaction) => transaction.userId !== userId,
-          ),
-          ...remoteTransactions,
-          ...missingTransactions,
-        ];
+        const [
+          loadedAccounts,
+          loadedCategories,
+          loadedTransactions,
+          loadedRates,
+        ] = await Promise.all([
+          getAccounts(userId),
+          getCategories(userId),
+          getTransactions(userId),
+          getExchangeRates(),
+        ]);
         if (active) {
           setAccounts(loadedAccounts);
-          setCategories(savedCategories);
-          setTransactions(allTransactions);
+          setCategories(loadedCategories);
+          setTransactions(loadedTransactions);
+          setRates(loadedRates);
         }
       } catch (error) {
         if (active) {
@@ -535,16 +255,6 @@ export default function App() {
       active = false;
     };
   }, [currentUserId]);
-
-  // Sincronizar los datos locales de la aplicación.
-  useEffect(() => {
-    store.saveTransactions(transactions);
-  }, [transactions]);
-  useEffect(() => {
-    if (currentUser) {
-      store.saveCustomCategories(currentUser.id, categories);
-    }
-  }, [categories, currentUser]);
 
   // Ir al onboarding si el usuario no tiene cuentas después de iniciar sesión.
   useEffect(() => {
@@ -566,7 +276,8 @@ export default function App() {
     const user = toAppUser(authUser);
     setAccountsReady(false);
     setCurrentUser(user);
-    setCategories(store.getCategories(user.id));
+    setCategories([]);
+    setRates(UNLOADED_RATES);
     setViewState("dashboard");
   }
 
@@ -586,7 +297,8 @@ export default function App() {
       const appUser = toAppUser(user);
       setAccountsReady(false);
       setCurrentUser(appUser);
-      setCategories(store.getCategories(appUser.id));
+      setCategories([]);
+      setRates(UNLOADED_RATES);
       setViewState("dashboard");
     }
     return !session;
@@ -689,20 +401,7 @@ export default function App() {
     );
   }
 
-  if (currentUser && !accountsReady) {
-    return <LoadingIndicator label="Cargando tus datos" />;
-  }
-
-  if (accountsLoadError) {
-    return (
-      <div role="alert">
-        No se pudieron cargar tus datos: {accountsLoadError}
-        <button onClick={() => window.location.reload()}>Reintentar</button>
-      </div>
-    );
-  }
-
-  // ── Pantallas de autenticación (sin diseño principal) ──
+  // El flujo de recuperación no depende de que carguen los datos financieros.
   if (view === "reset-password" && currentUser) {
     return (
       <ThemeContext.Provider value={themeCtx}>
@@ -735,6 +434,20 @@ export default function App() {
     );
   }
 
+  if (currentUser && !accountsReady) {
+    return <LoadingIndicator label="Cargando tus datos" />;
+  }
+
+  if (accountsLoadError) {
+    return (
+      <div role="alert">
+        No se pudieron cargar tus datos: {accountsLoadError}
+        <button onClick={() => window.location.reload()}>Reintentar</button>
+      </div>
+    );
+  }
+
+  // ── Pantallas de autenticación (sin diseño principal) ──
   if (!currentUser || view === "login") {
     return (
       <ThemeContext.Provider value={themeCtx}>

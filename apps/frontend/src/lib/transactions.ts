@@ -1,5 +1,5 @@
 import { supabase } from "./supabase";
-import type { Account, Category, Currency, Transaction } from "../types";
+import type { Account, Currency, Transaction } from "../types";
 
 interface TransactionRow {
   id: string;
@@ -51,7 +51,7 @@ function isCurrency(value: string): value is Currency {
     value === "VES" ||
     value === "USD" ||
     value === "EUR" ||
-    value === "USDT"
+    value === "P2P"
   );
 }
 
@@ -229,7 +229,6 @@ async function getCategoryLookups(userId: string): Promise<{
       categoryIdsByName.set(category.name, category.id);
     }
   }
-
   const { data: subcategoryRows, error: subcategoryError } =
     categories.length > 0
       ? await supabase
@@ -513,21 +512,4 @@ export async function saveTransactionChanges(
       );
     }
   }
-}
-
-export function mergeCategories(
-  remoteCategories: Category[],
-  fallbackCategories: readonly Category[],
-): Category[] {
-  const remoteByName = new Map(
-    remoteCategories.map((category) => [category.name, category]),
-  );
-  const defaults = fallbackCategories
-    .filter((category) => category.isDefault)
-    .map((category) => remoteByName.get(category.name) ?? category);
-  const defaultNames = new Set(defaults.map((category) => category.name));
-  const custom = remoteCategories.filter(
-    (category) => !category.isDefault && !defaultNames.has(category.name),
-  );
-  return [...defaults, ...custom];
 }

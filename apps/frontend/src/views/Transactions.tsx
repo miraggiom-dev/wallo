@@ -195,7 +195,7 @@ export function TransactionsView() {
               <option value="VES">VES</option>
               <option value="USD">USD</option>
               <option value="EUR">EUR</option>
-              <option value="USDT">USDT ($)</option>
+              <option value="P2P">P2P</option>
             </Select>
           </div>
           <div
