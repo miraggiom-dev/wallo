@@ -1,8 +1,14 @@
 import { supabase } from "./supabase";
 import { getAuthErrorMessage } from "./authErrorMessages";
+import { getPasswordValidationError } from "./passwordPolicy";
 
 function throwAuthError(error: unknown, fallback: string): never {
   throw new Error(getAuthErrorMessage(error, fallback));
+}
+
+function assertPasswordPolicy(password: string): void {
+  const validationError = getPasswordValidationError(password);
+  if (validationError) throw new Error(validationError);
 }
 
 export async function signIn(email: string, password: string) {
@@ -22,6 +28,7 @@ export async function signUp(
   email: string,
   password: string,
 ) {
+  assertPasswordPolicy(password);
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
@@ -58,23 +65,12 @@ export async function updateProfile(name: string, email: string) {
 }
 
 export async function changePassword(
-  email: string,
   currentPassword: string,
   newPassword: string,
 ) {
-  const { error: signInError } = await supabase.auth.signInWithPassword({
-    email,
-    password: currentPassword,
-  });
-
-  if (signInError) {
-    throwAuthError(
-      signInError,
-      "La contraseña es inválida, intente nuevamente.",
-    );
-  }
-
+  assertPasswordPolicy(newPassword);
   const { data, error } = await supabase.auth.updateUser({
+    current_password: currentPassword,
     password: newPassword,
   });
 
@@ -102,6 +98,7 @@ export async function requestPasswordReset(email: string) {
 }
 
 export async function updatePassword(password: string) {
+  assertPasswordPolicy(password);
   const { data, error } = await supabase.auth.updateUser({ password });
 
   if (error) {

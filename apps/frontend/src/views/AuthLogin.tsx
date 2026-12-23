@@ -15,6 +15,11 @@ import {
 } from "../components/UI";
 import { CURRENCIES, ACCOUNT_COLORS, uid } from "../store";
 import type { Currency, Account } from "../types";
+import {
+  getPasswordValidationError,
+  PASSWORD_POLICY_ERROR_MESSAGE,
+  PASSWORD_REQUIREMENTS_HINT,
+} from "../lib/passwordPolicy";
 import walloLogo from "@/assets/wallo-logo.JPG";
 
 const EMAIL_REGEX =
@@ -443,8 +448,9 @@ export function ResetPasswordView() {
     setPasswordError("");
     setConfirmError("");
 
-    if (password.length < 8) {
-      setPasswordError("La contraseña debe tener mínimo 8 caracteres.");
+    const validationError = getPasswordValidationError(password);
+    if (validationError) {
+      setPasswordError(validationError);
       return;
     }
     if (password !== confirmPassword) {
@@ -482,7 +488,7 @@ export function ResetPasswordView() {
           Nueva contraseña
         </h2>
         <Input
-          label="Contraseña (mínimo 8 caracteres)"
+          label="Nueva contraseña"
           type="password"
           value={password}
           onChange={(e) => {
@@ -492,6 +498,9 @@ export function ResetPasswordView() {
           error={passwordError}
           required
         />
+        <p style={{ margin: "-8px 0 0", fontSize: 12, color: C.muted }}>
+          {PASSWORD_REQUIREMENTS_HINT}
+        </p>
         <Input
           label="Confirmar contraseña"
           type="password"
@@ -550,10 +559,8 @@ export function RegisterView() {
         "Ingresa caracteres válidos en el correo electrónico.";
     }
 
-    if (password.length < 8) {
-      validationErrors.password =
-        "La contraseña debe tener mínimo 8 caracteres.";
-    }
+    const passwordError = getPasswordValidationError(password);
+    if (passwordError) validationErrors.password = passwordError;
     if (password !== confirm) {
       validationErrors.confirm = "Las contraseñas no coinciden.";
     }
@@ -575,12 +582,15 @@ export function RegisterView() {
           : "¡Registro exitoso! Ahora crea tu primera cuenta.",
       );
     } catch (err) {
-      setFieldErrors({
-        email:
-          err instanceof Error
-            ? err.message
-            : "No se pudo crear la cuenta. Inténtalo nuevamente.",
-      });
+      const message =
+        err instanceof Error
+          ? err.message
+          : "No se pudo crear la cuenta. Inténtalo nuevamente.";
+      setFieldErrors(
+        message === PASSWORD_POLICY_ERROR_MESSAGE
+          ? { password: message }
+          : { email: message },
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -629,14 +639,20 @@ export function RegisterView() {
               color: C.muted,
             }}
           >
-            Contraseña (mín. 8 caracteres)
+            Contraseña
           </label>
           <div style={{ position: "relative" }}>
             <input
               type={showPass ? "text" : "password"}
-              placeholder="Mínimo 8 caracteres"
+              placeholder="Ingresa una contraseña segura"
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                setFieldErrors((current) => ({
+                  ...current,
+                  password: undefined,
+                }));
+              }}
               required
               style={{
                 background: C.surface2,
@@ -664,6 +680,9 @@ export function RegisterView() {
               {fieldErrors.password}
             </p>
           )}
+          <p style={{ margin: 0, fontSize: 12, color: C.muted }}>
+            {PASSWORD_REQUIREMENTS_HINT}
+          </p>
         </div>
 
         <div style={{ position: "relative" }}>

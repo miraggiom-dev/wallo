@@ -321,7 +321,6 @@ export default function App() {
       throw new Error("Debes iniciar sesión para cambiar la contraseña.");
     }
     const authUser = await changePasswordWithSupabase(
-      currentUser.email,
       currentPassword,
       newPassword,
     );

@@ -1,6 +1,10 @@
 import { useState, useContext } from "react";
 import { AppContext } from "../App";
 import { useC, Input, Btn, Alert } from "../components/UI";
+import {
+  getPasswordValidationError,
+  PASSWORD_REQUIREMENTS_HINT,
+} from "../lib/passwordPolicy";
 
 export function SettingsView() {
   const C = useC();
@@ -70,8 +74,9 @@ export function SettingsView() {
       setCurrentPwError("Ingresa tu contraseña actual.");
       return;
     }
-    if (newPw.length < 8) {
-      setNewPwError("La nueva contraseña debe tener mínimo 8 caracteres.");
+    const validationError = getPasswordValidationError(newPw);
+    if (validationError) {
+      setNewPwError(validationError);
       return;
     }
     if (newPw !== confirmPw) {
@@ -90,7 +95,10 @@ export function SettingsView() {
         error instanceof Error
           ? error.message
           : "No se pudo cambiar la contraseña. Inténtalo nuevamente.";
-      if (message === "La contraseña es inválida, intente nuevamente.") {
+      if (
+        message === "La contraseña es inválida, intente nuevamente." ||
+        message === "La contraseña actual es incorrecta."
+      ) {
         setCurrentPwError(message);
       } else {
         setNewPwError(message);
@@ -258,7 +266,7 @@ export function SettingsView() {
             required
           />
           <Input
-            label="Nueva contraseña (mín. 8 caracteres)"
+            label="Nueva contraseña"
             type="password"
             placeholder="••••••••"
             value={newPw}
@@ -269,6 +277,9 @@ export function SettingsView() {
             error={newPwError}
             required
           />
+          <p style={{ margin: "-8px 0 0", fontSize: 12, color: C.muted }}>
+            {PASSWORD_REQUIREMENTS_HINT}
+          </p>
           <Input
             label="Confirmar nueva contraseña"
             type="password"

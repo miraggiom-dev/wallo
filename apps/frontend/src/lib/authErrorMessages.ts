@@ -1,3 +1,5 @@
+import { PASSWORD_POLICY_ERROR_MESSAGE } from "./passwordPolicy";
+
 export function getAuthErrorMessage(
   error: unknown,
   fallback: string,
@@ -24,6 +26,12 @@ export function getAuthErrorMessage(
     return "La contraseña es inválida, intente nuevamente.";
   }
   if (
+    code === "current_password_mismatch" ||
+    normalizedMessage.includes("current password")
+  ) {
+    return "La contraseña actual es incorrecta.";
+  }
+  if (
     code === "email_not_confirmed" ||
     normalizedMessage.includes("email not confirmed")
   ) {
@@ -36,7 +44,7 @@ export function getAuthErrorMessage(
     return "Ya existe una cuenta con ese correo.";
   }
   if (code === "weak_password" || normalizedMessage.includes("weak password")) {
-    return "La contraseña no cumple los requisitos de seguridad.";
+    return PASSWORD_POLICY_ERROR_MESSAGE;
   }
   if (code === "same_password") {
     return "La nueva contraseña debe ser distinta a la actual.";
@@ -52,7 +60,7 @@ export function getAuthErrorMessage(
     code === "over_email_send_rate_limit" ||
     /email.*rate limit|rate limit.*email/i.test(message)
   ) {
-    return "Se alcanzó el límite de correos enviados. Espera un momento e inténtalo de nuevo.";
+    return "Supabase limitó temporalmente el envío de correos. Si usas el proveedor integrado, el límite es de 2 correos por hora para todo el proyecto.";
   }
 
   return fallback;
