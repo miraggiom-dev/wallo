@@ -478,7 +478,14 @@ function TxRow({
         {isTransfer ? (
           <TxDirIcon type="transfer" size={18} />
         ) : (
-          <CatIcon name={tx.category} size={18} />
+          <CatIcon
+            name={tx.category}
+            icon={
+              ctx.categories.find((category) => category.name === tx.category)
+                ?.icon
+            }
+            size={18}
+          />
         )}
       </div>
 

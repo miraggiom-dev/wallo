@@ -22,7 +22,30 @@ import {
   Eye,
   EyeOff,
   AlertTriangle,
+  ShoppingCart,
+  House,
+  BookOpen,
+  GraduationCap,
+  Plane,
+  Gift,
+  BriefcaseBusiness,
+  PawPrint,
+  Coffee,
+  Shirt,
+  Dumbbell,
+  Music,
+  Smartphone,
+  PiggyBank,
+  Banknote,
+  Wrench,
+  Fuel,
+  Bus,
+  Bike,
+  Clapperboard,
+  Baby,
+  CircleDollarSign,
 } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 
 export type Theme = "dark" | "light";
 
@@ -77,7 +100,58 @@ export function useC() {
 
 // ─── Iconos ────────────────────────────────────────────────────────────────────
 
-export function CatIcon({ name, size = 18 }: { name: string; size?: number }) {
+export const CATEGORY_ICON_OPTIONS: readonly {
+  id: string;
+  label: string;
+  Icon: LucideIcon;
+}[] = [
+  { id: "utensils", label: "Comida", Icon: UtensilsCrossed },
+  { id: "car", label: "Auto", Icon: Car },
+  { id: "health", label: "Salud", Icon: HeartPulse },
+  { id: "tv", label: "Entretenimiento", Icon: Tv },
+  { id: "services", label: "Servicios", Icon: Zap },
+  { id: "wallet", label: "Billetera", Icon: Wallet },
+  { id: "laptop", label: "Tecnología", Icon: Laptop },
+  { id: "home", label: "Hogar", Icon: House },
+  { id: "shopping", label: "Compras", Icon: ShoppingCart },
+  { id: "books", label: "Educación", Icon: BookOpen },
+  { id: "graduation", label: "Estudios", Icon: GraduationCap },
+  { id: "travel", label: "Viajes", Icon: Plane },
+  { id: "gift", label: "Regalos", Icon: Gift },
+  { id: "work", label: "Trabajo", Icon: BriefcaseBusiness },
+  { id: "pets", label: "Mascotas", Icon: PawPrint },
+  { id: "coffee", label: "Café", Icon: Coffee },
+  { id: "clothing", label: "Ropa", Icon: Shirt },
+  { id: "fitness", label: "Ejercicio", Icon: Dumbbell },
+  { id: "music", label: "Música", Icon: Music },
+  { id: "phone", label: "Teléfono", Icon: Smartphone },
+  { id: "savings", label: "Ahorros", Icon: PiggyBank },
+  { id: "cash", label: "Efectivo", Icon: Banknote },
+  { id: "repairs", label: "Reparaciones", Icon: Wrench },
+  { id: "fuel", label: "Combustible", Icon: Fuel },
+  { id: "bus", label: "Autobús", Icon: Bus },
+  { id: "bike", label: "Bicicleta", Icon: Bike },
+  { id: "movies", label: "Cine", Icon: Clapperboard },
+  { id: "baby", label: "Familia", Icon: Baby },
+  { id: "donations", label: "Donaciones", Icon: CircleDollarSign },
+] as const;
+
+const CATEGORY_ICONS: Record<string, LucideIcon> = Object.fromEntries(
+  CATEGORY_ICON_OPTIONS.map(({ id, Icon }) => [id, Icon]),
+);
+
+export function CatIcon({
+  name,
+  icon,
+  size = 18,
+}: {
+  name: string;
+  icon?: string;
+  size?: number;
+}) {
+  const SelectedIcon = icon ? CATEGORY_ICONS[icon] : undefined;
+  if (SelectedIcon) return <SelectedIcon size={size} />;
+
   switch (name) {
     case "Comida":
       return <UtensilsCrossed size={size} />;

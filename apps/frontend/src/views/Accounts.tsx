@@ -582,7 +582,15 @@ export function AccountDetailView({ accountId }: { accountId: string }) {
                       size={16}
                     />
                   ) : (
-                    <CatIcon name={tx.category} size={16} />
+                    <CatIcon
+                      name={tx.category}
+                      icon={
+                        ctx.categories.find(
+                          (category) => category.name === tx.category,
+                        )?.icon
+                      }
+                      size={16}
+                    />
                   )}
                 </div>
                 <div style={{ flex: 1, minWidth: 0 }}>

@@ -166,10 +166,14 @@ export const store = {
 
   getCategories: (userId: string): Category[] => {
     const custom = getArray<Category>(STORAGE_KEYS.CATEGORIES(userId));
-    return [...DEFAULT_CATEGORIES, ...custom];
+    return custom.some((category) => category.isDefault)
+      ? custom
+      : [...DEFAULT_CATEGORIES, ...custom];
   },
   getCustomCategories: (userId: string): Category[] =>
-    getArray<Category>(STORAGE_KEYS.CATEGORIES(userId)),
+    getArray<Category>(STORAGE_KEYS.CATEGORIES(userId)).filter(
+      (category) => !category.isDefault,
+    ),
   saveCustomCategories: (userId: string, categories: Category[]): void =>
     setItem(STORAGE_KEYS.CATEGORIES(userId), categories),
 };

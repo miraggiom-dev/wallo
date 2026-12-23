@@ -7,6 +7,7 @@ import {
   ArrowRightLeft,
   CreditCard,
   Settings,
+  Tags,
   Sun,
   Moon,
 } from "lucide-react";
@@ -26,6 +27,7 @@ const NAV_ITEMS: readonly NavItem[] = [
     icon: <ArrowRightLeft size={20} />,
   },
   { id: "accounts", label: "Cuentas", icon: <CreditCard size={20} /> },
+  { id: "categories", label: "Categorías", icon: <Tags size={20} /> },
   { id: "settings", label: "Ajustes", icon: <Settings size={20} /> },
 ];
 
@@ -78,7 +80,13 @@ export function Layout({
   const { theme } = useContext(ThemeContext);
 
   const navView: AppView = (
-    ["dashboard", "transactions", "accounts", "settings"] as AppView[]
+    [
+      "dashboard",
+      "transactions",
+      "accounts",
+      "categories",
+      "settings",
+    ] as AppView[]
   ).includes(view)
     ? view
     : "dashboard";
@@ -205,7 +213,7 @@ export function Layout({
               <p
                 style={{
                   margin: 0,
-                  fontSize: 13,
+                  fontSize: 15,
                   fontWeight: 600,
                   color: C.text,
                   overflow: "hidden",

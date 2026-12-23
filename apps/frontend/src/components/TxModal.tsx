@@ -532,7 +532,11 @@ export function TxModal({
                           }}
                         >
                           <div style={{ fontSize: 26, lineHeight: 1 }}>
-                            <CatIcon name={cat.name} size={28} />
+                            <CatIcon
+                              name={cat.name}
+                              icon={cat.icon}
+                              size={28}
+                            />
                           </div>
                           <span
                             style={{
@@ -1584,7 +1588,13 @@ export function TxModal({
                   justifyContent: "center",
                 }}
               >
-                <CatIcon name={category} size={17} />
+                <CatIcon
+                  name={category}
+                  icon={
+                    ctx.categories.find((cat) => cat.name === category)?.icon
+                  }
+                  size={17}
+                />
               </div>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <p

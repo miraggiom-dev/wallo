@@ -34,11 +34,7 @@ import {
   remapLegacyTransactionIds,
 } from "./lib/legacyAccountMigration";
 import { getCategories, saveCustomCategories } from "./lib/categories";
-import {
-  getTransactions,
-  mergeCategories,
-  saveTransactionChanges,
-} from "./lib/transactions";
+import { getTransactions, saveTransactionChanges } from "./lib/transactions";
 import { getErrorMessage } from "./lib/errors";
 import type { User as SupabaseUser } from "@supabase/supabase-js";
 
@@ -253,6 +249,7 @@ import { DashboardView } from "./views/Dashboard";
 import { TransactionsView } from "./views/Transactions";
 import { AccountsView, AccountDetailView } from "./views/Accounts";
 import { SettingsView } from "./views/Settings";
+import { CategoriesView } from "./views/Categories";
 
 // ─── Contexto global de la aplicación ─────────────────────────────────────────
 export interface AppContextType {
@@ -449,7 +446,6 @@ export default function App() {
         }
 
         const categoriesFromSupabase = await getCategories(userId);
-        const localCategories = store.getCategories(userId);
         const localCustomCategories: Category[] = store
           .getCustomCategories(userId)
           .map((category): Category => {
@@ -468,53 +464,18 @@ export default function App() {
                   : "expense",
             };
           });
-        const remoteCustomCategories = categoriesFromSupabase.filter(
-          (category) => !category.isDefault,
+        const remoteNames = new Set(
+          categoriesFromSupabase.map((category) => category.name),
         );
-        const localCustomByName = new Map(
-          localCustomCategories.map((category) => [category.name, category]),
-        );
-        const remoteCustomNames = new Set(
-          remoteCustomCategories.map((category) => category.name),
-        );
-        const desiredCustomCategories = [
-          ...remoteCustomCategories.map((category) => {
-            const localCategory = localCustomByName.get(category.name);
-            return localCategory
-              ? {
-                  ...category,
-                  subcategories: Array.from(
-                    new Set([
-                      ...category.subcategories,
-                      ...localCategory.subcategories,
-                    ]),
-                  ),
-                }
-              : category;
-          }),
+        const desiredCategories = [
+          ...categoriesFromSupabase,
           ...localCustomCategories.filter(
-            (category) => !remoteCustomNames.has(category.name),
+            (category) => !remoteNames.has(category.name),
           ),
         ];
-        const customCategoriesChanged =
-          desiredCustomCategories.length !== remoteCustomCategories.length ||
-          desiredCustomCategories.some((category, index) => {
-            const remoteCategory = remoteCustomCategories[index];
-            return (
-              !remoteCategory ||
-              category.name !== remoteCategory.name ||
-              category.type !== remoteCategory.type ||
-              category.icon !== remoteCategory.icon ||
-              JSON.stringify(category.subcategories) !==
-                JSON.stringify(remoteCategory.subcategories)
-            );
-          });
-        const savedCategories = customCategoriesChanged
-          ? await saveCustomCategories(userId, desiredCustomCategories)
-          : categoriesFromSupabase;
-        const mergedCategories = mergeCategories(
-          savedCategories,
-          localCategories,
+        const savedCategories = await saveCustomCategories(
+          userId,
+          desiredCategories,
         );
 
         const normalizedTransactions = remapLegacyTransactionIds(
@@ -554,7 +515,7 @@ export default function App() {
         ];
         if (active) {
           setAccounts(loadedAccounts);
-          setCategories(mergedCategories);
+          setCategories(savedCategories);
           setTransactions(allTransactions);
         }
       } catch (error) {
@@ -581,8 +542,7 @@ export default function App() {
   }, [transactions]);
   useEffect(() => {
     if (currentUser) {
-      const custom = categories.filter((c) => !c.isDefault);
-      store.saveCustomCategories(currentUser.id, custom);
+      store.saveCustomCategories(currentUser.id, categories);
     }
   }, [categories, currentUser]);
 
@@ -706,7 +666,7 @@ export default function App() {
       currentUser.id,
       nextCategories,
     );
-    setCategories(mergeCategories(savedCategories, DEFAULT_CATEGORIES));
+    setCategories(savedCategories);
   }
 
   // Ir al detalle de cuenta cuando se selecciona una cuenta.
@@ -904,6 +864,7 @@ export default function App() {
       <AccountsView />
     ),
     settings: <SettingsView />,
+    categories: <CategoriesView />,
   };
 
   return (

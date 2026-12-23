@@ -13,6 +13,7 @@ export type AppView =
   | "transactions"
   | "accounts"
   | "account-detail"
+  | "categories"
   | "settings";
 
 export interface User {
@@ -66,6 +67,7 @@ export interface Category {
   subcategories: string[];
   isDefault: boolean;
   icon: string;
+  baseCategoryId?: string;
 }
 
 export interface ExchangeRates {
