@@ -21,6 +21,7 @@ import {
   fmtCurrency,
   fmtDate,
   transactionDisplayAmount,
+  readableAccountColor,
 } from "../store";
 import type { Currency, Account } from "../types";
 
@@ -57,7 +58,7 @@ export function AccountsView() {
   }
 
   return (
-    <div style={{ padding: "20px 16px 16px", maxWidth: 680, margin: "0 auto" }}>
+    <div style={{ padding: "20px 16px 16px", margin: "0 auto" }}>
       <div
         style={{
           display: "flex",
@@ -124,12 +125,16 @@ export function AccountsView() {
                 key={acct.id}
                 style={{
                   background: C.surface,
-                  border: `1px solid ${C.border}`,
                   borderRadius: 20,
                   overflow: "hidden",
                 }}
               >
-                <div style={{ height: 4, background: acct.color }} />
+                <div
+                  style={{
+                    height: 4,
+                    background: readableAccountColor(acct.color),
+                  }}
+                />
                 <div style={{ padding: 20 }}>
                   <div
                     style={{
@@ -147,8 +152,8 @@ export function AccountsView() {
                           width: 44,
                           height: 44,
                           borderRadius: 14,
-                          background: acct.color + "22",
-                          color: acct.color,
+                          background: readableAccountColor(acct.color) + "22",
+                          color: readableAccountColor(acct.color),
                           display: "flex",
                           alignItems: "center",
                           justifyContent: "center",
@@ -184,8 +189,8 @@ export function AccountsView() {
                         margin: 0,
                         fontSize: 20,
                         fontWeight: 800,
-                        fontFamily: C.display,
-                        color: acct.color,
+                        fontFamily: C.numeric,
+                        color: readableAccountColor(acct.color),
                       }}
                     >
                       {fmtCurrency(acct.balance, acct.currency)}
@@ -215,6 +220,7 @@ export function AccountsView() {
                           margin: 0,
                           fontSize: 14,
                           fontWeight: 600,
+                          fontFamily: C.numeric,
                           color: C.income,
                         }}
                       >
@@ -236,6 +242,7 @@ export function AccountsView() {
                           margin: 0,
                           fontSize: 14,
                           fontWeight: 600,
+                          fontFamily: C.numeric,
                           color: C.expense,
                         }}
                       >
@@ -272,7 +279,7 @@ export function AccountsView() {
                       style={{
                         flex: 1,
                         background: C.surface2,
-                        border: `1px solid ${C.border}`,
+                        border: "none",
                         borderRadius: 10,
                         padding: "8px 0",
                         color: C.muted,
@@ -289,7 +296,7 @@ export function AccountsView() {
                       style={{
                         flex: 1,
                         background: C.surface2,
-                        border: `1px solid ${C.border}`,
+                        border: "none",
                         borderRadius: 10,
                         padding: "8px 0",
                         color: C.muted,
@@ -308,7 +315,7 @@ export function AccountsView() {
                       }}
                       style={{
                         background: C.surface2,
-                        border: `1px solid ${C.border}`,
+                        border: "none",
                         borderRadius: 10,
                         padding: "8px 12px",
                         color: C.expense,
@@ -369,7 +376,6 @@ export function AccountsView() {
           <div
             style={{
               background: C.surface,
-              border: `1px solid ${C.border}`,
               borderRadius: 20,
               padding: 28,
               maxWidth: 360,
@@ -430,7 +436,7 @@ export function AccountDetailView({ accountId }: { accountId: string }) {
     .sort((a, b) => b.date.localeCompare(a.date));
 
   return (
-    <div style={{ padding: "20px 16px 16px", maxWidth: 680, margin: "0 auto" }}>
+    <div style={{ padding: "20px 16px 16px", margin: "0 auto" }}>
       <button
         type="button"
         onClick={() => ctx.setSelectedAccountId(null)}
@@ -448,7 +454,12 @@ export function AccountDetailView({ accountId }: { accountId: string }) {
         ← Volver a Cuentas
       </button>
 
-      <Card style={{ marginBottom: 20, borderLeft: `4px solid ${acct.color}` }}>
+      <Card
+        style={{
+          marginBottom: 20,
+          borderLeft: `4px solid ${readableAccountColor(acct.color)}`,
+        }}
+      >
         <div
           style={{
             display: "flex",
@@ -462,8 +473,8 @@ export function AccountDetailView({ accountId }: { accountId: string }) {
               width: 48,
               height: 48,
               borderRadius: 14,
-              background: acct.color + "22",
-              color: acct.color,
+              background: readableAccountColor(acct.color) + "22",
+              color: readableAccountColor(acct.color),
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
@@ -492,8 +503,8 @@ export function AccountDetailView({ accountId }: { accountId: string }) {
             margin: 0,
             fontSize: 32,
             fontWeight: 800,
-            fontFamily: C.display,
-            color: acct.color,
+            fontFamily: C.numeric,
+            color: readableAccountColor(acct.color),
           }}
         >
           {fmtCurrency(acct.balance, acct.currency)}
@@ -554,7 +565,6 @@ export function AccountDetailView({ accountId }: { accountId: string }) {
                   alignItems: "center",
                   gap: 12,
                   background: C.surface,
-                  border: `1px solid ${C.border}`,
                   borderRadius: 14,
                   padding: "12px 14px",
                 }}
@@ -618,7 +628,7 @@ export function AccountDetailView({ accountId }: { accountId: string }) {
                     margin: 0,
                     fontSize: 14,
                     fontWeight: 700,
-                    fontFamily: C.display,
+                    fontFamily: C.numeric,
                     flexShrink: 0,
                     color: isTransfer
                       ? isIncoming
@@ -699,7 +709,6 @@ function CreateAccountModal({ onClose }: { onClose: () => void }) {
       <div
         style={{
           background: C.surface,
-          border: `1px solid ${C.border}`,
           borderRadius: "24px 24px 0 0",
           width: "100%",
           maxWidth: 480,
@@ -748,7 +757,7 @@ function CreateAccountModal({ onClose }: { onClose: () => void }) {
                 color: C.muted,
                 width: 32,
                 height: 32,
-                borderRadius: "50%",
+                borderRadius: 10,
                 fontSize: 20,
                 cursor: "pointer",
                 display: "flex",
@@ -841,6 +850,7 @@ function CreateAccountModal({ onClose }: { onClose: () => void }) {
               placeholder="0.00"
               step="0.01"
               min="0"
+              style={{ fontFamily: C.numeric }}
               value={balance}
               onChange={(e) => setBalance(e.target.value)}
             />
@@ -885,7 +895,7 @@ function EditAccountModal({
   const ctx = useContext(AppContext)!;
   const [name, setName] = useState(account.name);
   const [balance, setBalance] = useState(String(account.balance));
-  const [color, setColor] = useState(account.color);
+  const [color, setColor] = useState(readableAccountColor(account.color));
   const [error, setError] = useState("");
 
   async function handleSave(e: FormEvent) {
@@ -940,7 +950,6 @@ function EditAccountModal({
       <div
         style={{
           background: C.surface,
-          border: `1px solid ${C.border}`,
           borderRadius: 20,
           padding: 28,
           maxWidth: 400,
@@ -974,6 +983,7 @@ function EditAccountModal({
             type="number"
             step="0.01"
             min="0"
+            style={{ fontFamily: C.numeric }}
             value={balance}
             onChange={(e) => setBalance(e.target.value)}
             required

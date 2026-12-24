@@ -3,6 +3,7 @@ import {
   convertCurrency,
   formatAmountInput,
   fmtCurrency,
+  readableAccountColor,
   toUSD,
   toVES,
   transactionBalanceDelta,
@@ -62,6 +63,22 @@ describe("conversiones de moneda", () => {
 
   it("mantiene el importe cuando las monedas coinciden", () => {
     expect(convertCurrency(10, "USD", "USD", rates)).toBe(10);
+  });
+});
+
+describe("colores legibles de cuenta", () => {
+  it("reemplaza colores negros u oscuros por el color seguro de Wallo", () => {
+    expect(readableAccountColor("#000000")).toBe("#A259C4");
+    expect(readableAccountColor("#111")).toBe("#A259C4");
+  });
+
+  it("conserva colores legibles y normaliza hexadecimal corto", () => {
+    expect(readableAccountColor("#2563EB")).toBe("#2563EB");
+    expect(readableAccountColor("#abc")).toBe("#aabbcc");
+  });
+
+  it("usa el color seguro ante valores personalizados inválidos", () => {
+    expect(readableAccountColor("transparent")).toBe("#A259C4");
   });
 });
 

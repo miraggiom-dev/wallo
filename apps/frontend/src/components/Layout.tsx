@@ -5,9 +5,7 @@ import { useC, ThemeContext } from "./UI";
 import {
   LayoutDashboard,
   ArrowRightLeft,
-  CreditCard,
   Settings,
-  Tags,
   Sun,
   Moon,
 } from "lucide-react";
@@ -26,9 +24,7 @@ const NAV_ITEMS: readonly NavItem[] = [
     label: "Movimientos",
     icon: <ArrowRightLeft size={20} />,
   },
-  { id: "accounts", label: "Cuentas", icon: <CreditCard size={20} /> },
-  { id: "categories", label: "Categorías", icon: <Tags size={20} /> },
-  { id: "settings", label: "Ajustes", icon: <Settings size={20} /> },
+  { id: "settings", label: "Más", icon: <Settings size={20} /> },
 ];
 
 function ThemeToggle({ small = false }: { small?: boolean }) {
@@ -44,8 +40,8 @@ function ThemeToggle({ small = false }: { small?: boolean }) {
       style={{
         width: small ? 32 : 36,
         height: small ? 32 : 36,
-        borderRadius: "50%",
-        border: `1px solid ${C.border}`,
+        borderRadius: 12,
+        border: "none",
         background: C.surface2,
         color: C.muted,
         display: "flex",
@@ -83,8 +79,6 @@ export function Layout({
     [
       "dashboard",
       "transactions",
-      "accounts",
-      "categories",
       "settings",
     ] as AppView[]
   ).includes(view)
@@ -135,11 +129,10 @@ export function Layout({
               fontSize: 20,
               fontWeight: 700,
               fontFamily: C.display,
-              fontStyle: "italic",
               color: C.text,
             }}
           >
-            wallo
+            Wallo
           </span>
         </div>
 
@@ -196,7 +189,7 @@ export function Layout({
               style={{
                 width: 34,
                 height: 34,
-                borderRadius: "50%",
+                borderRadius: 12,
                 background: `${C.primary}22`,
                 color: C.primary,
                 display: "flex",
@@ -268,11 +261,10 @@ export function Layout({
                 fontSize: 18,
                 fontWeight: 700,
                 fontFamily: C.display,
-                fontStyle: "italic",
                 color: C.text,
               }}
             >
-              wallo
+              Wallo
             </span>
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
@@ -281,7 +273,7 @@ export function Layout({
               style={{
                 width: 32,
                 height: 32,
-                borderRadius: "50%",
+                borderRadius: 10,
                 background: `${C.primary}22`,
                 color: C.primary,
                 display: "flex",
@@ -296,7 +288,7 @@ export function Layout({
           </div>
         </header>
 
-        <div className="flex-1 p-6 pb-24 md:pb-6 box-border max-w-full">
+        <div className="flex-1 px-4 py-5 pb-24 md:px-8 md:pb-6 box-border max-w-full">
           {children}
         </div>
 
@@ -307,16 +299,15 @@ export function Layout({
             bottom: 20,
             left: "50%",
             transform: "translateX(-50%)",
-            width: "calc(100% - 40px)",
-            maxWidth: 420,
+            width: "calc(100% - 32px)",
             background:
               theme === "dark"
                 ? "rgba(21, 15, 34, 0.72)"
                 : "rgba(244, 238, 250, 0.82)",
             backdropFilter: "blur(24px) saturate(180%)",
             WebkitBackdropFilter: "blur(24px) saturate(180%)",
-            border: `1px solid rgba(162, 89, 196, ${theme === "dark" ? "0.18" : "0.25"})`,
-            borderRadius: 999,
+            border: "none",
+            borderRadius: 24,
             padding: "6px",
             boxShadow:
               theme === "dark"
@@ -339,7 +330,7 @@ export function Layout({
                   gap: 4,
                   padding: "8px 4px",
                   border: "none",
-                  borderRadius: 999,
+                  borderRadius: 16,
                   cursor: "pointer",
                   background: active
                     ? "rgba(162, 89, 196, 0.22)"

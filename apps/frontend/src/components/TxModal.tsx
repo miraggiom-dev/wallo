@@ -1,5 +1,6 @@
 import { useState, useContext, useRef } from "react";
 import type { CSSProperties } from "react";
+import { Globe2, Landmark } from "lucide-react";
 import { AppContext } from "../App";
 import { Input, Btn, Alert, useC, CatIcon, CurrencyIcon } from "./UI";
 import {
@@ -14,6 +15,7 @@ import {
   toVES,
   toUSD,
   transactionBalanceDelta,
+  readableAccountColor,
 } from "../store";
 import type { Currency, Transaction } from "../types";
 import { getErrorMessage } from "../lib/errors";
@@ -52,7 +54,7 @@ function NumKey({
         color: accent ? "#fff" : muted ? C.primary : C.text,
         fontSize: label.length > 1 ? 14 : 18,
         fontWeight: accent ? 700 : 600,
-        fontFamily: C.display,
+        fontFamily: C.numeric,
         cursor: "pointer",
         display: "flex",
         alignItems: "center",
@@ -455,7 +457,7 @@ export function TxModal({
                 style={{
                   width: 32,
                   height: 32,
-                  borderRadius: "50%",
+                  borderRadius: 12,
                   background: C.surface2,
                   border: "none",
                   color: C.muted,
@@ -554,7 +556,7 @@ export function TxModal({
                               style={{
                                 width: 6,
                                 height: 6,
-                                borderRadius: "50%",
+                                borderRadius: 2,
                                 background: C.primary,
                               }}
                             />
@@ -571,7 +573,6 @@ export function TxModal({
                         alignItems: "center",
                         padding: "16px 8px",
                         borderRadius: 16,
-                        border: `1px dashed ${C.border}`,
                         background: "transparent",
                         cursor: "pointer",
                         gap: 8,
@@ -581,7 +582,7 @@ export function TxModal({
                         style={{
                           width: 32,
                           height: 32,
-                          borderRadius: "50%",
+                          borderRadius: 12,
                           background: `${C.primary}15`,
                           color: C.primary,
                           display: "flex",
@@ -691,7 +692,7 @@ export function TxModal({
                 style={{
                   width: 32,
                   height: 32,
-                  borderRadius: "50%",
+                  borderRadius: 12,
                   background: C.surface2,
                   border: "none",
                   color: C.muted,
@@ -742,13 +743,13 @@ export function TxModal({
                 {[
                   {
                     scope: "nacional" as const,
-                    flag: "🇻🇪",
+                    icon: <Landmark size={26} />,
                     label: "Nacionales",
                     sub: "Cuentas en bancos venezolanos",
                   },
                   {
                     scope: "internacional" as const,
-                    flag: "🇺🇸",
+                    icon: <Globe2 size={26} />,
                     label: "Internacionales",
                     sub: "Zelle, Binance, Zinli, etc.",
                   },
@@ -765,12 +766,11 @@ export function TxModal({
                       borderRadius: 18,
                       border: "none",
                       background: C.surface2,
-                      outline: `1px solid ${C.border}`,
                       cursor: "pointer",
                       textAlign: "left",
                     }}
                   >
-                    <span style={{ fontSize: 28 }}>{opt.flag}</span>
+                    <span style={{ color: C.primary }}>{opt.icon}</span>
                     <div style={{ flex: 1 }}>
                       <p
                         style={{
@@ -856,8 +856,8 @@ export function TxModal({
                             height: 44,
                             borderRadius: 14,
                             flexShrink: 0,
-                            background: a.color + "28",
-                            color: a.color,
+                            background: readableAccountColor(a.color) + "28",
+                            color: readableAccountColor(a.color),
                             display: "flex",
                             alignItems: "center",
                             justifyContent: "center",
@@ -887,7 +887,9 @@ export function TxModal({
                               color: C.muted,
                             }}
                           >
-                            {fmtCurrency(a.balance, a.currency)}
+                            <span style={{ fontFamily: C.numeric }}>
+                              {fmtCurrency(a.balance, a.currency)}
+                            </span>
                           </p>
                         </div>
                         {isSelected && (
@@ -895,7 +897,7 @@ export function TxModal({
                             style={{
                               width: 22,
                               height: 22,
-                              borderRadius: "50%",
+                              borderRadius: 12,
                               background: C.primary,
                               display: "flex",
                               alignItems: "center",
@@ -953,7 +955,7 @@ export function TxModal({
                 style={{
                   width: 32,
                   height: 32,
-                  borderRadius: "50%",
+                  borderRadius: 12,
                   background: C.surface2,
                   border: "none",
                   color: C.muted,
@@ -1112,7 +1114,7 @@ export function TxModal({
                     fontSize: 16,
                     fontWeight: 700,
                     color: C.text,
-                    fontFamily: C.display,
+                    fontFamily: C.numeric,
                   }}
                 >
                   Bs.{" "}
@@ -1127,7 +1129,6 @@ export function TxModal({
                 style={{
                   background: C.surface2,
                   borderRadius: 18,
-                  border: `1px solid ${C.border}`,
                   padding: "20px 24px",
                   textAlign: "center",
                 }}
@@ -1153,7 +1154,7 @@ export function TxModal({
                       margin: "0 0 4px",
                       fontSize: 36,
                       fontWeight: 800,
-                      fontFamily: C.display,
+                      fontFamily: C.numeric,
                       color: C.expense,
                     }}
                   >
@@ -1185,7 +1186,7 @@ export function TxModal({
                   }}
                   style={{
                     padding: "11px 28px",
-                    borderRadius: 999,
+                    borderRadius: 14,
                     background: C.primaryGrad,
                     border: "none",
                     color: "#fff",
@@ -1256,7 +1257,7 @@ export function TxModal({
             style={{
               width: 32,
               height: 32,
-              borderRadius: "50%",
+              borderRadius: 12,
               background: C.surface2,
               border: "none",
               color: C.muted,
@@ -1274,7 +1275,7 @@ export function TxModal({
             style={{
               display: "flex",
               background: C.surface2,
-              borderRadius: 999,
+              borderRadius: 14,
               padding: 3,
               gap: 2,
             }}
@@ -1290,7 +1291,7 @@ export function TxModal({
                 }}
                 style={{
                   padding: "7px 20px",
-                  borderRadius: 999,
+                  borderRadius: 14,
                   border: "none",
                   background:
                     type === t
@@ -1341,7 +1342,7 @@ export function TxModal({
               }}
               style={{
                 padding: "6px 22px",
-                borderRadius: 999,
+                borderRadius: 14,
                 border: `1px solid ${currency === cur.code ? C.primary : C.border}`,
                 background:
                   currency === cur.code ? `${C.primary}20` : "transparent",
@@ -1378,7 +1379,7 @@ export function TxModal({
               style={{
                 fontSize: amtFontSize * 0.5,
                 fontWeight: 700,
-                fontFamily: C.display,
+                fontFamily: C.numeric,
                 color: typeColor,
                 opacity: 0.75,
                 lineHeight: 1,
@@ -1390,7 +1391,7 @@ export function TxModal({
               style={{
                 fontSize: amtFontSize,
                 fontWeight: 800,
-                fontFamily: C.display,
+                fontFamily: C.numeric,
                 color: typeColor,
                 letterSpacing: "-0.03em",
                 lineHeight: 1,
@@ -1410,12 +1411,26 @@ export function TxModal({
             }}
           >
             {currency !== "VES" && numAmount > 0 && (
-              <p style={{ margin: 0, fontSize: 12, color: C.muted }}>
+              <p
+                style={{
+                  margin: 0,
+                  fontSize: 12,
+                  color: C.muted,
+                  fontFamily: C.numeric,
+                }}
+              >
                 ≈ {fmtVES(toVES(numAmount, currency, ctx.rates))}
               </p>
             )}
             {currency === "VES" && numAmount > 0 && (
-              <p style={{ margin: 0, fontSize: 12, color: C.muted }}>
+              <p
+                style={{
+                  margin: 0,
+                  fontSize: 12,
+                  color: C.muted,
+                  fontFamily: C.numeric,
+                }}
+              >
                 ≈ {fmtUSD(toUSD(numAmount, currency, ctx.rates))}
               </p>
             )}
@@ -1447,8 +1462,8 @@ export function TxModal({
                     width: 30,
                     height: 30,
                     borderRadius: 8,
-                    background: acct.color + "28",
-                    color: acct.color,
+                    background: readableAccountColor(acct.color) + "28",
+                    color: readableAccountColor(acct.color),
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
@@ -1471,7 +1486,14 @@ export function TxModal({
                   >
                     {acct.name}
                   </p>
-                  <p style={{ margin: 0, fontSize: 11, color: C.muted }}>
+                  <p
+                    style={{
+                      margin: 0,
+                      fontSize: 11,
+                      color: C.muted,
+                      fontFamily: C.numeric,
+                    }}
+                  >
                     {fmtCurrency(acct.balance, acct.currency)}
                   </p>
                 </div>
@@ -1518,7 +1540,6 @@ export function TxModal({
             style={{
               background: C.surface2,
               borderRadius: 14,
-              border: `1px solid ${C.border}`,
               overflow: "hidden",
               marginBottom: 8,
             }}
@@ -1566,7 +1587,6 @@ export function TxModal({
             style={{
               background: C.surface2,
               borderRadius: 14,
-              border: `1px solid ${C.border}`,
               overflow: "hidden",
               marginBottom: 8,
             }}
@@ -1646,7 +1666,7 @@ export function TxModal({
                     onClick={() => setSubcategory("")}
                     style={{
                       padding: "5px 12px",
-                      borderRadius: 999,
+                      borderRadius: 14,
                       border: "none",
                       background: !subcategory ? `${C.primary}22` : C.surface,
                       color: !subcategory ? C.primary : C.muted,
@@ -1667,7 +1687,7 @@ export function TxModal({
                       onClick={() => setSubcategory(s)}
                       style={{
                         padding: "5px 12px",
-                        borderRadius: 999,
+                        borderRadius: 14,
                         border: "none",
                         background:
                           subcategory === s ? `${C.primary}22` : C.surface,
@@ -1744,6 +1764,7 @@ export function TxModal({
                         fontSize: 14,
                         fontWeight: commissionAmt !== null ? 600 : 400,
                         color: commissionAmt !== null ? C.expense : C.muted,
+                        fontFamily: C.numeric,
                       }}
                     >
                       {commissionAmt === null
@@ -1966,8 +1987,8 @@ function AccountList({
                 height: 44,
                 borderRadius: 14,
                 flexShrink: 0,
-                background: a.color + "28",
-                color: a.color,
+                background: readableAccountColor(a.color) + "28",
+                color: readableAccountColor(a.color),
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
@@ -1990,7 +2011,14 @@ function AccountList({
               >
                 {a.name}
               </p>
-              <p style={{ margin: "3px 0 0", fontSize: 13, color: C.muted }}>
+              <p
+                style={{
+                  margin: "3px 0 0",
+                  fontSize: 13,
+                  color: C.muted,
+                  fontFamily: C.numeric,
+                }}
+              >
                 {fmtCurrency(a.balance, a.currency as Currency)}
               </p>
             </div>
@@ -1999,7 +2027,7 @@ function AccountList({
                 style={{
                   width: 22,
                   height: 22,
-                  borderRadius: "50%",
+                  borderRadius: 12,
                   background: C.primary,
                   display: "flex",
                   alignItems: "center",
@@ -2221,7 +2249,7 @@ export function TransferModal({ onClose }: { onClose: () => void }) {
                 style={{
                   width: 32,
                   height: 32,
-                  borderRadius: "50%",
+                  borderRadius: 12,
                   background: C.surface2,
                   border: "none",
                   color: C.muted,
@@ -2300,7 +2328,7 @@ export function TransferModal({ onClose }: { onClose: () => void }) {
                 style={{
                   width: 32,
                   height: 32,
-                  borderRadius: "50%",
+                  borderRadius: 12,
                   background: C.surface2,
                   border: "none",
                   color: C.muted,
@@ -2385,7 +2413,7 @@ export function TransferModal({ onClose }: { onClose: () => void }) {
             style={{
               width: 32,
               height: 32,
-              borderRadius: "50%",
+              borderRadius: 12,
               background: C.surface2,
               border: "none",
               color: C.muted,
@@ -2404,7 +2432,7 @@ export function TransferModal({ onClose }: { onClose: () => void }) {
               alignItems: "center",
               gap: 8,
               padding: "7px 18px",
-              borderRadius: 999,
+              borderRadius: 14,
               background: `${C.primary}18`,
               border: `1px solid ${C.primary}40`,
             }}
@@ -2458,7 +2486,7 @@ export function TransferModal({ onClose }: { onClose: () => void }) {
               style={{
                 fontSize: amtFontSize * 0.5,
                 fontWeight: 700,
-                fontFamily: C.display,
+                fontFamily: C.numeric,
                 color: C.primary,
                 opacity: 0.75,
                 lineHeight: 1,
@@ -2470,7 +2498,7 @@ export function TransferModal({ onClose }: { onClose: () => void }) {
               style={{
                 fontSize: amtFontSize,
                 fontWeight: 800,
-                fontFamily: C.display,
+                fontFamily: C.numeric,
                 color: C.primary,
                 letterSpacing: "-0.03em",
                 lineHeight: 1,
@@ -2495,7 +2523,12 @@ export function TransferModal({ onClose }: { onClose: () => void }) {
               (differentCurrencies || commissionNum > 0) && (
                 <p style={{ margin: 0, fontSize: 12, color: C.muted }}>
                   El destino recibirá{" "}
-                  <strong style={{ color: C.primary }}>
+                  <strong
+                    style={{
+                      color: C.primary,
+                      fontFamily: C.numeric,
+                    }}
+                  >
                     {differentCurrencies
                       ? fmtCurrency(receivedAmount, toAcct.currency)
                       : fmtCurrency(
@@ -2541,8 +2574,8 @@ export function TransferModal({ onClose }: { onClose: () => void }) {
                     width: 26,
                     height: 26,
                     borderRadius: 7,
-                    background: fromAcct.color + "28",
-                    color: fromAcct.color,
+                    background: readableAccountColor(fromAcct.color) + "28",
+                    color: readableAccountColor(fromAcct.color),
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
@@ -2615,8 +2648,8 @@ export function TransferModal({ onClose }: { onClose: () => void }) {
                     width: 26,
                     height: 26,
                     borderRadius: 7,
-                    background: toAcct.color + "28",
-                    color: toAcct.color,
+                    background: readableAccountColor(toAcct.color) + "28",
+                    color: readableAccountColor(toAcct.color),
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
@@ -2658,7 +2691,6 @@ export function TransferModal({ onClose }: { onClose: () => void }) {
             style={{
               background: C.surface2,
               borderRadius: 14,
-              border: `1px solid ${C.border}`,
               overflow: "hidden",
               marginBottom: 8,
             }}
@@ -2761,7 +2793,7 @@ export function TransferModal({ onClose }: { onClose: () => void }) {
                     color: commissionNum > 0 ? C.expense : C.text,
                     fontSize: 14,
                     fontWeight: commissionNum > 0 ? 600 : 400,
-                    fontFamily: C.body,
+                    fontFamily: C.numeric,
                     width: "100%",
                     padding: 0,
                     marginTop: 1,
@@ -2992,7 +3024,6 @@ export function FAB({
           <div
             style={{
               background: C.surface,
-              border: `1px solid ${C.border}`,
               borderRadius: 18,
               overflow: "hidden",
               boxShadow: "0 16px 40px rgba(0,0,0,0.5)",
@@ -3066,7 +3097,7 @@ export function FAB({
           style={{
             width: 54,
             height: 54,
-            borderRadius: "50%",
+            borderRadius: 14,
             background: C.primaryGrad,
             border: "none",
             color: "#fff",

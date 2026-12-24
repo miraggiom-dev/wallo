@@ -41,20 +41,6 @@ function AuthShell({ children }: { children: ReactNode }) {
         overflow: "hidden",
       }}
     >
-      {/* Iluminación ambiental */}
-      <div
-        style={{
-          position: "absolute",
-          width: 600,
-          height: 600,
-          borderRadius: "50%",
-          background: "radial-gradient(circle, #A259C425 0%, transparent 70%)",
-          top: "50%",
-          left: "50%",
-          transform: "translate(-50%, -60%)",
-          pointerEvents: "none",
-        }}
-      />
       <div
         style={{
           width: "100%",
@@ -187,8 +173,8 @@ export function LoginView() {
               }
               required
               style={{
-                background: C.surface2,
-                border: `1px solid ${passwordError ? C.expense : C.border}`,
+                background: passwordError ? `${C.expense}12` : C.surface2,
+                border: "none",
                 borderRadius: 12,
                 padding: "12px 48px 12px 16px",
                 color: C.text,
@@ -198,12 +184,13 @@ export function LoginView() {
                 outline: "none",
                 boxSizing: "border-box",
               }}
-              onFocus={(e) => (e.currentTarget.style.borderColor = C.primary)}
-              onBlur={(e) =>
-                (e.currentTarget.style.borderColor = passwordError
-                  ? C.expense
-                  : C.border)
-              }
+              onFocus={(e) => {
+                if (!passwordError) e.currentTarget.style.background = C.surface;
+              }}
+              onBlur={(e) => {
+                if (!passwordError)
+                  e.currentTarget.style.background = C.surface2;
+              }}
             />
             <EyeToggle
               visible={showPass}
@@ -308,7 +295,6 @@ function ForgotPasswordModal({ onClose }: { onClose: () => void }) {
       <div
         style={{
           background: C.surface,
-          border: `1px solid ${C.border}`,
           borderRadius: 24,
           padding: 28,
           width: "100%",
@@ -393,7 +379,7 @@ function ForgotPasswordModal({ onClose }: { onClose: () => void }) {
                   color: C.muted,
                   width: 30,
                   height: 30,
-                  borderRadius: "50%",
+                  borderRadius: 10,
                   fontSize: 18,
                   cursor: "pointer",
                   flexShrink: 0,
@@ -439,6 +425,8 @@ export function ResetPasswordView() {
   const ctx = useContext(AppContext)!;
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [passwordError, setPasswordError] = useState("");
   const [confirmError, setConfirmError] = useState("");
   const [success, setSuccess] = useState(false);
@@ -489,13 +477,19 @@ export function ResetPasswordView() {
         </h2>
         <Input
           label="Nueva contraseña"
-          type="password"
+          type={showPassword ? "text" : "password"}
           value={password}
           onChange={(e) => {
             setPassword(e.target.value);
             setPasswordError("");
           }}
           error={passwordError}
+          suffix={
+            <EyeToggle
+              visible={showPassword}
+              onToggle={() => setShowPassword((visible) => !visible)}
+            />
+          }
           required
         />
         <p style={{ margin: "-8px 0 0", fontSize: 12, color: C.muted }}>
@@ -503,13 +497,19 @@ export function ResetPasswordView() {
         </p>
         <Input
           label="Confirmar contraseña"
-          type="password"
+          type={showConfirmPassword ? "text" : "password"}
           value={confirmPassword}
           onChange={(e) => {
             setConfirmPassword(e.target.value);
             setConfirmError("");
           }}
           error={confirmError}
+          suffix={
+            <EyeToggle
+              visible={showConfirmPassword}
+              onToggle={() => setShowConfirmPassword((visible) => !visible)}
+            />
+          }
           required
         />
         {success && (
@@ -656,7 +656,7 @@ export function RegisterView() {
               required
               style={{
                 background: C.surface2,
-                border: `1px solid ${C.border}`,
+                border: "none",
                 borderRadius: 12,
                 padding: "12px 60px 12px 16px",
                 color: C.text,
@@ -666,8 +666,8 @@ export function RegisterView() {
                 outline: "none",
                 boxSizing: "border-box",
               }}
-              onFocus={(e) => (e.currentTarget.style.borderColor = C.primary)}
-              onBlur={(e) => (e.currentTarget.style.borderColor = C.border)}
+              onFocus={(e) => (e.currentTarget.style.background = C.surface)}
+              onBlur={(e) => (e.currentTarget.style.background = C.surface2)}
             />
             <EyeToggle
               visible={showPass}
@@ -817,7 +817,6 @@ export function OnboardingView() {
                   alignItems: "center",
                   gap: 12,
                   background: C.surface,
-                  border: `1px solid ${C.border}`,
                   borderRadius: 14,
                   padding: "12px 16px",
                 }}
@@ -826,7 +825,7 @@ export function OnboardingView() {
                   style={{
                     width: 10,
                     height: 10,
-                    borderRadius: "50%",
+                    borderRadius: 3,
                     background: a.color,
                     flexShrink: 0,
                   }}
@@ -853,7 +852,10 @@ export function OnboardingView() {
                     }}
                   >
                     <CurrencyIcon code={a.currency} size={14} /> {a.currency} ·
-                    Saldo: {a.balance.toFixed(2)}
+                    Saldo:{" "}
+                    <span style={{ fontFamily: C.numeric }}>
+                      {a.balance.toFixed(2)}
+                    </span>
                   </p>
                 </div>
                 <button
@@ -884,7 +886,6 @@ export function OnboardingView() {
           onSubmit={handleAddAccount}
           style={{
             background: C.surface,
-            border: `1px solid ${C.border}`,
             borderRadius: 20,
             padding: 20,
             display: "flex",
@@ -928,6 +929,7 @@ export function OnboardingView() {
             placeholder="0.00"
             step="0.01"
             min="0"
+            style={{ fontFamily: C.numeric }}
             value={balance}
             onChange={(e) => setBalance(e.target.value)}
           />

@@ -288,7 +288,6 @@ export function CategoriesView() {
           padding: 4,
           marginBottom: 14,
           background: C.surface2,
-          border: `1px solid ${C.border}`,
           borderRadius: 13,
         }}
       >
@@ -332,7 +331,6 @@ export function CategoriesView() {
             key={category.id}
             style={{
               background: C.surface,
-              border: `1px solid ${C.border}`,
               borderRadius: 16,
               padding: 16,
             }}
@@ -422,7 +420,7 @@ export function CategoriesView() {
                   <span
                     key={subcategory}
                     style={{
-                      borderRadius: 999,
+                      borderRadius: 12,
                       padding: "5px 10px",
                       background: C.surface2,
                       color: C.muted,
@@ -463,7 +461,6 @@ export function CategoriesView() {
               maxHeight: "90vh",
               overflowY: "auto",
               background: C.surface,
-              border: `1px solid ${C.border}`,
               borderRadius: 20,
               padding: 22,
               display: "grid",
@@ -578,7 +575,7 @@ export function CategoriesView() {
                           height: 32,
                           display: "grid",
                           placeItems: "center",
-                          border: `1px solid ${C.border}`,
+                          border: "none",
                           borderRadius: 10,
                           background: C.surface2,
                           color: iconPage === 0 ? C.mutedDark : C.text,
@@ -607,7 +604,7 @@ export function CategoriesView() {
                           height: 32,
                           display: "grid",
                           placeItems: "center",
-                          border: `1px solid ${C.border}`,
+                          border: "none",
                           borderRadius: 10,
                           background: C.surface2,
                           color:

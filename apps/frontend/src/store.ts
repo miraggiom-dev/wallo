@@ -12,6 +12,25 @@ export const ACCOUNT_COLORS: readonly string[] = [
   "#F59E0B",
 ] as const;
 
+export function readableAccountColor(color: string): string {
+  const hex = color.replace(/^#/, "");
+  if (!/^[\da-f]{3}([\da-f]{3})?$/i.test(hex)) return ACCOUNT_COLORS[0];
+  const normalized =
+    hex.length === 3
+      ? hex
+          .split("")
+          .map((channel) => `${channel}${channel}`)
+          .join("")
+      : hex;
+  const channels = [0, 2, 4].map((index) =>
+    Number.parseInt(normalized.slice(index, index + 2), 16),
+  );
+  const luminance =
+    (0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2]) /
+    255;
+  return luminance < 0.28 ? ACCOUNT_COLORS[0] : `#${normalized}`;
+}
+
 export const CURRENCIES: readonly {
   code: Currency;
   label: string;

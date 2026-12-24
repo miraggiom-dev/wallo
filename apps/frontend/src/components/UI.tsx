@@ -46,6 +46,7 @@ import {
   CircleDollarSign,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import { readableAccountColor } from "../store";
 
 export type Theme = "dark" | "light";
 
@@ -72,7 +73,8 @@ export const CDark = {
   income: "#10B981",
   expense: "#EF4444",
   display: "'Outfit', sans-serif",
-  body: "'Inter', sans-serif",
+  body: "'Plus Jakarta Sans', sans-serif",
+  numeric: "'Manrope', sans-serif",
 };
 
 export const CLight = {
@@ -88,7 +90,8 @@ export const CLight = {
   income: "#059669",
   expense: "#DC2626",
   display: "'Outfit', sans-serif",
-  body: "'Inter', sans-serif",
+  body: "'Plus Jakarta Sans', sans-serif",
+  numeric: "'Manrope', sans-serif",
 };
 
 export const C = CDark;
@@ -187,7 +190,7 @@ export function CurrencyIcon({
   const base: CSSProperties = {
     width: size,
     height: size,
-    borderRadius: "50%",
+    borderRadius: Math.max(4, size * 0.24),
     display: "inline-flex",
     alignItems: "center",
     justifyContent: "center",
@@ -331,8 +334,8 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             id={inputId}
             {...props}
             style={{
-              background: C.surface2,
-              border: `1px solid ${error ? C.expense : C.border}`,
+              background: error ? `${C.expense}12` : C.surface2,
+              border: "none",
               borderRadius: 12,
               padding: "12px 16px",
               color: C.text,
@@ -341,16 +344,16 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
               width: "100%",
               outline: "none",
               boxSizing: "border-box",
-              transition: "border-color 0.2s",
+              transition: "background-color 0.2s",
               ...(suffix ? { paddingRight: 40 } : {}),
               ...style,
             }}
             onFocus={(e) => {
-              if (!error) e.currentTarget.style.borderColor = C.primary;
+              if (!error) e.currentTarget.style.background = C.surface;
               onFocus?.(e);
             }}
             onBlur={(e) => {
-              if (!error) e.currentTarget.style.borderColor = C.border;
+              if (!error) e.currentTarget.style.background = C.surface2;
               onBlur?.(e);
             }}
           />
@@ -394,8 +397,8 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
           id={selectId}
           {...props}
           style={{
-            background: C.surface2,
-            border: `1px solid ${error ? C.expense : C.border}`,
+            background: error ? `${C.expense}12` : C.surface2,
+            border: "none",
             borderRadius: 12,
             padding: "12px 16px",
             color: C.text,
@@ -409,11 +412,11 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
             ...style,
           }}
           onFocus={(e) => {
-            if (!error) e.currentTarget.style.borderColor = C.primary;
+            if (!error) e.currentTarget.style.background = C.surface;
             onFocus?.(e);
           }}
           onBlur={(e) => {
-            if (!error) e.currentTarget.style.borderColor = C.border;
+            if (!error) e.currentTarget.style.background = C.surface2;
             onBlur?.(e);
           }}
         >
@@ -530,7 +533,7 @@ export function Modal({
       <div
         style={{
           background: C.surface,
-          border: `1px solid ${C.border}`,
+          border: "none",
           borderRadius: 24,
           width: "100%",
           maxWidth: wide ? 640 : 480,
@@ -566,7 +569,7 @@ export function Modal({
               style={{
                 width: 32,
                 height: 32,
-                borderRadius: "50%",
+                borderRadius: 9,
                 background: C.surface2,
                 border: "none",
                 color: C.muted,
@@ -599,7 +602,6 @@ export function Card({
     <div
       style={{
         background: C.surface,
-        border: `1px solid ${C.border}`,
         borderRadius: 20,
         padding: 20,
         ...style,
@@ -802,7 +804,7 @@ export function ColorPicker({
           style={{
             width: 32,
             height: 32,
-            borderRadius: "50%",
+            borderRadius: 9,
             background: color,
             border: "none",
             cursor: "pointer",
@@ -824,12 +826,12 @@ export function ColorPicker({
           justifyContent: "center",
           width: 32,
           height: 32,
-          borderRadius: "50%",
-          background: value,
-          border: `1px solid ${C.border}`,
+          borderRadius: 9,
+          background: readableAccountColor(value),
+          border: "none",
           cursor: "pointer",
           boxShadow: !colors.includes(value)
-            ? `0 0 0 2px ${C.surface}, 0 0 0 4px ${value}`
+            ? `0 0 0 2px ${C.surface}, 0 0 0 4px ${readableAccountColor(value)}`
             : "none",
         }}
       >
@@ -850,7 +852,9 @@ export function ColorPicker({
           type="color"
           aria-label="Elegir un color personalizado"
           value={value}
-          onChange={(event) => onChange(event.target.value)}
+          onChange={(event) =>
+            onChange(readableAccountColor(event.target.value))
+          }
           style={{
             position: "absolute",
             inset: 0,
@@ -872,6 +876,7 @@ export function EyeToggle({
   visible: boolean;
   onToggle: () => void;
 }) {
+  const C = useC();
   return (
     <button
       type="button"
@@ -884,6 +889,8 @@ export function EyeToggle({
         transform: "translateY(-50%)",
         background: "none",
         border: "none",
+        borderRadius: 8,
+        color: C.muted,
         padding: 4,
         cursor: "pointer",
         display: "flex",

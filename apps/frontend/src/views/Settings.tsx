@@ -1,6 +1,24 @@
 import { useState, useContext } from "react";
 import { AppContext } from "../App";
-import { useC, Input, Btn, Alert } from "../components/UI";
+import {
+  ArrowLeftRight,
+  ChevronRight,
+  LockKeyhole,
+  Moon,
+  ShieldAlert,
+  Sun,
+  Tags,
+  UserRound,
+  WalletCards,
+} from "lucide-react";
+import {
+  useC,
+  Input,
+  Btn,
+  Alert,
+  EyeToggle,
+  ThemeContext,
+} from "../components/UI";
 import {
   getPasswordValidationError,
   PASSWORD_REQUIREMENTS_HINT,
@@ -10,7 +28,15 @@ export function SettingsView() {
   const C = useC();
   const ctx = useContext(AppContext)!;
 
-  const [tab, setTab] = useState<"profile" | "password" | "danger">("profile");
+  const [tab, setTab] = useState<
+    "menu" | "profile" | "password" | "danger"
+  >("menu");
+  const [visiblePasswords, setVisiblePasswords] = useState({
+    current: false,
+    next: false,
+    confirm: false,
+  });
+  const { theme, toggleTheme } = useContext(ThemeContext);
 
   // Perfil.
   const [name, setName] = useState(ctx.user.name);
@@ -127,59 +153,188 @@ export function SettingsView() {
     }
   }
 
-  const TABS = [
-    { id: "profile", label: "Perfil" },
-    { id: "password", label: "Contraseña" },
-    { id: "danger", label: "Zona peligrosa" },
-  ] as const;
-
   return (
-    <div style={{ padding: "20px 16px 32px", maxWidth: 520, margin: "0 auto" }}>
-      <h2
-        style={{
-          margin: "0 0 20px",
-          fontSize: 24,
-          fontWeight: 800,
-          fontFamily: C.display,
-          color: C.text,
-        }}
-      >
-        Ajustes
-      </h2>
-
-      {/* Barra de pestañas */}
+    <div style={{ padding: "20px 16px 32px", margin: "0 auto" }}>
       <div
         style={{
           display: "flex",
-          gap: 2,
-          background: C.surface2,
-          borderRadius: 12,
-          padding: 4,
-          marginBottom: 24,
+          alignItems: "center",
+          justifyContent: "space-between",
+          marginBottom: 20,
         }}
       >
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            onClick={() => setTab(t.id)}
+        {tab === "menu" ? (
+          <h2
             style={{
-              flex: 1,
-              padding: "9px 0",
-              borderRadius: 9,
-              border: "none",
-              background: tab === t.id ? C.surface : "transparent",
-              color: tab === t.id ? C.text : C.muted,
-              fontSize: 13,
-              fontWeight: tab === t.id ? 600 : 400,
-              cursor: "pointer",
-              fontFamily: C.body,
-              transition: "all 0.15s",
+              margin: 0,
+              fontSize: 26,
+              fontWeight: 800,
+              fontFamily: C.display,
+              color: C.text,
             }}
           >
-            {t.label}
+            Ajustes
+          </h2>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setTab("menu")}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 8,
+              padding: 0,
+              border: "none",
+              background: "transparent",
+              color: C.text,
+              fontSize: 22,
+              fontWeight: 700,
+              fontFamily: C.display,
+              cursor: "pointer",
+            }}
+          >
+            <ChevronRight size={20} style={{ transform: "rotate(180deg)" }} />
+            {tab === "profile"
+              ? "Perfil"
+              : tab === "password"
+                ? "Contraseña"
+                : "Zona peligrosa"}
           </button>
-        ))}
+        )}
       </div>
+
+      {tab === "menu" && (
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))",
+            gap: 12,
+            maxWidth: 900,
+          }}
+        >
+          {[
+            {
+              label: "Mi perfil",
+              subtitle: "Nombre y correo",
+              icon: <UserRound size={20} />,
+              action: () => setTab("profile"),
+            },
+            {
+              label: "Contraseña",
+              subtitle: "Cambiar contraseña",
+              icon: <LockKeyhole size={20} />,
+              action: () => setTab("password"),
+            },
+            {
+              label: "Cuentas",
+              subtitle: "Administrar balances",
+              icon: <WalletCards size={20} />,
+              action: () => ctx.setView("accounts"),
+            },
+            {
+              label: "Categorías",
+              subtitle: "Organizar movimientos",
+              icon: <Tags size={20} />,
+              action: () => ctx.setView("categories"),
+            },
+            {
+              label: "Movimientos",
+              subtitle: "Ver historial y filtros",
+              icon: <ArrowLeftRight size={20} />,
+              action: () => ctx.setView("transactions"),
+            },
+            {
+              label: "Zona peligrosa",
+              subtitle: "Eliminar cuenta",
+              icon: <ShieldAlert size={20} />,
+              action: () => setTab("danger"),
+            },
+          ].map((item) => (
+            <button
+              type="button"
+              key={item.label}
+              onClick={item.action}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 14,
+                padding: 16,
+                border: "none",
+                borderRadius: 16,
+                background: C.surface,
+                color: C.text,
+                textAlign: "left",
+                cursor: "pointer",
+                fontFamily: C.body,
+              }}
+            >
+              <span
+                style={{
+                  display: "grid",
+                  placeItems: "center",
+                  width: 42,
+                  height: 42,
+                  flexShrink: 0,
+                  borderRadius: 12,
+                  background: C.surface2,
+                  color: C.primary,
+                }}
+              >
+                {item.icon}
+              </span>
+              <span style={{ flex: 1 }}>
+                <strong style={{ display: "block", fontSize: 14 }}>
+                  {item.label}
+                </strong>
+                <span style={{ color: C.muted, fontSize: 12 }}>
+                  {item.subtitle}
+                </span>
+              </span>
+              <ChevronRight size={18} color={C.muted} />
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={toggleTheme}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 14,
+              padding: 16,
+              border: "none",
+              borderRadius: 16,
+              background: C.surface,
+              color: C.text,
+              textAlign: "left",
+              cursor: "pointer",
+              fontFamily: C.body,
+            }}
+          >
+            <span
+              style={{
+                display: "grid",
+                placeItems: "center",
+                width: 42,
+                height: 42,
+                borderRadius: 12,
+                background: C.surface2,
+                color: C.primary,
+              }}
+            >
+              {theme === "dark" ? <Sun size={20} /> : <Moon size={20} />}
+            </span>
+            <span>
+              <strong style={{ display: "block", fontSize: 14 }}>
+                Apariencia
+              </strong>
+              <span style={{ color: C.muted, fontSize: 12 }}>
+                Modo {theme === "dark" ? "oscuro" : "claro"}
+              </span>
+            </span>
+            <ChevronRight size={18} color={C.muted} />
+          </button>
+        </div>
+      )}
 
       {/* ── Pestaña de perfil ── */}
       {tab === "profile" && (
@@ -199,7 +354,7 @@ export function SettingsView() {
               style={{
                 width: 72,
                 height: 72,
-                borderRadius: "50%",
+                borderRadius: 16,
                 background: `${C.primary}22`,
                 color: C.primary,
                 display: "flex",
@@ -255,7 +410,7 @@ export function SettingsView() {
         >
           <Input
             label="Contraseña actual"
-            type="password"
+            type={visiblePasswords.current ? "text" : "password"}
             placeholder="••••••••"
             value={currentPw}
             onChange={(e) => {
@@ -263,11 +418,22 @@ export function SettingsView() {
               setCurrentPwError("");
             }}
             error={currentPwError}
+            suffix={
+              <EyeToggle
+                visible={visiblePasswords.current}
+                onToggle={() =>
+                  setVisiblePasswords((visible) => ({
+                    ...visible,
+                    current: !visible.current,
+                  }))
+                }
+              />
+            }
             required
           />
           <Input
             label="Nueva contraseña"
-            type="password"
+            type={visiblePasswords.next ? "text" : "password"}
             placeholder="••••••••"
             value={newPw}
             onChange={(e) => {
@@ -275,6 +441,17 @@ export function SettingsView() {
               setNewPwError("");
             }}
             error={newPwError}
+            suffix={
+              <EyeToggle
+                visible={visiblePasswords.next}
+                onToggle={() =>
+                  setVisiblePasswords((visible) => ({
+                    ...visible,
+                    next: !visible.next,
+                  }))
+                }
+              />
+            }
             required
           />
           <p style={{ margin: "-8px 0 0", fontSize: 12, color: C.muted }}>
@@ -282,7 +459,7 @@ export function SettingsView() {
           </p>
           <Input
             label="Confirmar nueva contraseña"
-            type="password"
+            type={visiblePasswords.confirm ? "text" : "password"}
             placeholder="••••••••"
             value={confirmPw}
             onChange={(e) => {
@@ -290,6 +467,17 @@ export function SettingsView() {
               setConfirmPwError("");
             }}
             error={confirmPwError}
+            suffix={
+              <EyeToggle
+                visible={visiblePasswords.confirm}
+                onToggle={() =>
+                  setVisiblePasswords((visible) => ({
+                    ...visible,
+                    confirm: !visible.confirm,
+                  }))
+                }
+              />
+            }
             required
           />
 
@@ -307,7 +495,7 @@ export function SettingsView() {
           <div
             style={{
               background: "#f8717110",
-              border: `1px solid #f8717140`,
+              border: "none",
               borderRadius: 16,
               padding: 20,
             }}
@@ -377,7 +565,7 @@ export function SettingsView() {
           <div
             style={{
               background: C.surface,
-              border: `1px solid #f8717140`,
+              border: "none",
               borderRadius: 20,
               padding: 28,
               maxWidth: 380,
